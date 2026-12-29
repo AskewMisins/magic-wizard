@@ -6,3 +6,13 @@
 __pycache__/
 *.pyc
 dist/
+*.log
+*.key
+*.pem
+*.p12
+*.keystore
+*.jks
+*.pass
+secrets.json
+*.db
+*.sqlite3
