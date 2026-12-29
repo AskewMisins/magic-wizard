@@ -4,7 +4,7 @@
 
 ![The setup page with apps to tick, and the finished dashboard next to it](docs/guide/top.jpg)
 
-[What you get](#what-you-get) · [How to use it](#how-to-use-it) · [How it works](#how-it-works) · [Who owns what](#who-owns-what) · [What isn't tested](#what-isnt-tested-yet)
+[What you get](#what-you-get) · [How to use it](#how-to-use-it) · [How it works](#how-it-works) · [Who owns what](#who-owns-what) · [What isn't tested](#what-isnt-tested-yet) · [What's coming](#whats-coming)
 
 ## Why I made it
 
@@ -227,12 +227,27 @@ I looked these up on 29 December 2026. Licences can change, so the program's own
 
 This is an early version, so here is the honest list.
 
-- **It has only run on virtual computers**, not yet on a real one. That test comes in January 2027.
-- **Never tried:** a graphics card, real cameras, a drive that really dies, and the restart when a real computer freezes.
-- **The update button for the wizard itself isn't switched on yet.** The apps do get their updates. If a new version of the wizard comes out before that, this page will say how to install it.
+- **It has only run on virtual computers**, not yet on a real one.
+- **Never tried:** real cameras, a drive that really dies, and the restart when a real computer freezes.
+- **Some parts are built, but still wait for a real test.** They're in the list under [What's coming](#whats-coming).
 - **It's made for a home.** Don't use it for a company, and don't open it to the internet.
 
 Did something go wrong? The details are in `~/homelab/wizard/install.log`, with passwords left out. You can [open an issue](https://github.com/AskewMisins/magic-wizard/issues) here. Look through what you paste first, so there's nothing private in it.
+
+## What's coming
+
+**Already built, still to be tested for real**
+
+- **Graphics cards**, for faster video, photo search, cameras and local AI. The wizard already offers it, but it has never run with a real card.
+- **The newer Telegram buttons:** the wishlist, restarting an app and the morning news. They've been tested with a pretend Telegram, not yet with the real one.
+- **Updating Docker, Tailscale and the graphics driver from the dashboard.**
+- **Morning news with a bigger AI model.** So far only a very small one has been tried.
+- **The update button for the wizard itself.** It isn't switched on yet, because it still needs the key that proves an update really comes from here. Your apps do get their updates. If a new version of the wizard comes out before that, this page will say how to install it.
+
+**Next**
+
+- The first installation on a real computer, in January 2027.
+- A clearer first page in the wizard. It says nothing changes until you press Install, but connecting a new drive happens right away.
 
 ## For programmers
 
