@@ -87,7 +87,7 @@ No screen on that computer? The terminal also shows how to open the page from an
 
 1. Had a server made by this wizard before? Its backup can be put back here.
 2. What the wizard found: memory, graphics card, drives and Docker. If something is missing, it says what happens with it.
-3. Go on. **Nothing changes on your computer until you press Install on the last page.**
+3. Go on. **Nothing is installed until you press Install on the last page.** Only connecting a new drive, in step 5, happens right away.
 
 ### 3. Choose your apps
 
