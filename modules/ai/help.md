@@ -1,0 +1,4 @@
+- The first answer takes a while: the model has to load first. After that it's faster.
+- Another model? On the dashboard, under AI models. It says what fits this computer.
+- Slow all the time? Without a graphics card that's normal. Pick a smaller model.
+- It makes things up now and then, like every AI. Check what matters.

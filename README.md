@@ -1,0 +1,254 @@
+# Magic Wizard
+
+**Turns a spare computer into your own home server. You tick what you want on one page, and it finds the programs, installs them and puts them together.**
+
+![The setup page with apps to tick, and the finished dashboard next to it](docs/guide/top.jpg)
+
+[What you get](#what-you-get) · [How to use it](#how-to-use-it) · [How it works](#how-it-works) · [Who owns what](#who-owns-what) · [What isn't tested](#what-isnt-tested-yet)
+
+## Why I made it
+
+A home server can do a lot: your own streaming service, your own photo cloud, your own cameras, without a monthly bill for each of them. The programs already exist, and most of them are free.
+
+The hard part is everything around them:
+
+- **Finding them.** Which program is good for photos? Which one for recipes? You first have to know that they exist.
+- **Installing them.** Every program has its own guide, and most guides expect you to know the words already.
+- **Putting them together.** Folders, passwords, updates, backups, and a warning when something stops.
+
+I did all of that by hand for my own server. Not everybody knows how to, or wants to spend that time. So this wizard shows you what there is and where it comes from, and does the putting together.
+
+## What you get
+
+There are 21 parts to choose from. Take three or take them all. Everything together is about 23 containers, which are closed boxes that each hold one program.
+
+| Part | What it does for you | Made by others? |
+|---|---|---|
+| **Watch, listen and read** | | |
+| Jellyfin | Your own streaming service: movies, shows and music on your TV and phone | [Jellyfin](https://jellyfin.org/downloads/server) |
+| Drop folder | Put a movie or show in one folder, and it gets a proper name and goes to the right place | Part of the wizard |
+| Navidrome | Your own music streaming | [Navidrome](https://www.navidrome.org/docs/installation/) |
+| Kavita | Books, comics and manga in the browser | [Kavita](https://wiki.kavitareader.com/installation/docker/) |
+| GameVault | Your own shelf for games without copy protection | [GameVault](https://gamevau.lt/docs/server-docs/setup/) |
+| Wishlist | Family and friends tell a Telegram bot what they'd like to watch or hear | Part of the wizard |
+| **Photos** | | |
+| Immich | Your own photo cloud. The phone app backs up your photos by itself | [Immich](https://immich.app/docs/install/docker-compose) |
+| **Home and paperwork** | | |
+| Paperless | All your letters and receipts, found by any word in them | [Paperless-ngx](https://docs.paperless-ngx.com/setup/) |
+| Actual Budget | Where the money goes | [Actual](https://actualbudget.org/docs/install/) |
+| Mealie | Recipes, meal plans and shopping lists | [Mealie](https://docs.mealie.io/documentation/getting-started/installation/installation-checklist/) |
+| Vaultwarden | Your own password manager | [Vaultwarden](https://github.com/dani-garcia/vaultwarden/wiki) |
+| **Smart home and cameras** | | |
+| Home Assistant | Lights, heating and sensors in one app | [Home Assistant](https://www.home-assistant.io/installation/) |
+| Mosquitto | Lets smart things talk to each other | [Mosquitto](https://mosquitto.org/download/) |
+| Frigate | Security cameras that can tell a person from a cat | [Frigate](https://docs.frigate.video/frigate/installation) |
+| **Tools** | | |
+| Web search | A search engine that doesn't follow you | [SearXNG](https://docs.searxng.org/admin/installation-docker.html) |
+| Local AI | An AI chat that stays at home. Not as clever as the big ones | [Ollama](https://ollama.com) and [Open WebUI](https://docs.openwebui.com/getting-started/quick-start/) |
+| Morning news | The headlines you choose, summed up by that AI | Part of the wizard |
+| Portainer | A technical control panel for the containers | [Portainer](https://docs.portainer.io/start/install-ce/server/docker/linux) |
+| **Looking after the server** | | |
+| Server watch and dashboard | One page with everything, and a message on your phone when something breaks | Part of the wizard |
+| Nightly backup | Every night a copy of all settings on another drive | Part of the wizard |
+| ClamAV | Virus scanner for your folders | [ClamAV](https://docs.clamav.net/manual/Installing/Docker.html) |
+
+The wishlist is only a list. The wizard doesn't set up Sonarr, Radarr or Prowlarr. You can add those yourself, like any other program.
+
+## What you need
+
+- **A computer that can stay on.** An old PC or laptop is fine. 8 GB of memory is enough for a handful of apps, 16 GB for most of them.
+- **Ubuntu 24.04**, or something based on it, freshly installed. Debian 12 or newer should work too.
+- **Room for your files**, on one or more drives. The wizard never formats or erases a drive.
+
+**Start with a computer you can miss.** This is an early version, so don't put the only copy of your photos on it.
+
+## How to use it
+
+The numbers belong to the red outlines. These are real pictures from a test computer with 4 GB of memory and two empty drives.
+
+### 1. Start it
+
+Open the terminal on the computer that becomes the server, and paste this:
+
+```bash
+sudo apt install -y git
+git clone https://github.com/AskewMisins/magic-wizard.git
+cd magic-wizard
+./wizard.sh
+```
+
+It shows a link. Open it in the browser on that computer. Leave the terminal open, because the wizard asks for your computer's password there.
+
+No screen on that computer? The terminal also shows how to open the page from another one. Or use `./wizard.sh --terminal`, which asks the same questions in the terminal.
+
+### 2. See what it found
+
+<img src="docs/guide/1-welcome.jpg" width="720" alt="The welcome page with three numbered outlines">
+
+1. Had a server made by this wizard before? Its backup can be put back here.
+2. What the wizard found: memory, graphics card, drives and Docker. If something is missing, it says what happens with it.
+3. Go on. **Nothing changes on your computer until you press Install on the last page.**
+
+### 3. Choose your apps
+
+<img src="docs/guide/2-apps.jpg" width="720" alt="The list of apps with four numbered outlines">
+
+1. Tick what you want. Under each app it says how much memory and download it takes.
+2. **Install it for me**, or **I'll do it myself**. With the second one you get a link to the official page of that program, and the wizard leaves it to you.
+3. How much memory your choice needs, against what you have.
+4. Go on. You can start the wizard again later to add more.
+
+### 4. Choose who can reach it
+
+<img src="docs/guide/3-access.jpg" width="720" alt="The access page with three numbered outlines">
+
+1. The TV, phones and computers on your own Wi-Fi.
+2. Your own devices from anywhere, through [Tailscale](https://tailscale.com), a private tunnel. It needs a free account. You can leave this off.
+3. The server looks after itself: security updates, extra memory for busy moments, and a restart when it freezes completely.
+
+**Nothing is opened to the internet.**
+
+### 5. Choose where your files go
+
+<img src="docs/guide/4-storage.jpg" width="720" alt="The storage page with four numbered outlines">
+
+1. Your drives. Is one not in use yet? Then there is a **Connect it** button, and everything on that drive stays on it.
+2. Start with one drive for everything.
+3. Then change what you want, for each kind of file.
+4. Put the backups on another drive than the app settings. If one drive dies, you still have the other.
+
+### 6. Fill in a few details
+
+<img src="docs/guide/5-details.jpg" width="720" alt="The details page with four numbered outlines">
+
+1. One login name for your apps.
+2. One password, at least 12 characters. A short sentence works well.
+3. Want messages on your phone? Paste the key of your own Telegram bot here. It explains how to get one. You can skip this and do it later.
+4. Let the apps update themselves at night. If an app doesn't start afterwards, the old version is put back.
+
+The passwords *between* the apps are made for you.
+
+### 7. Check and install
+
+<img src="docs/guide/6-check.jpg" width="720" alt="The last page before installing, with four numbered outlines">
+
+1. Read the yellow box, if there is one. Here it warns that the memory is tight.
+2. Where everything goes.
+3. Every single step, if you're curious.
+4. Install. How long it takes depends on your internet.
+
+<img src="docs/guide/7-installing.jpg" width="720" alt="The list of steps while the wizard is installing">
+
+If a step doesn't work, the page says which one and why. **Try again** only does what isn't finished. Did the power go out halfway? Start the wizard again, and it goes on from there.
+
+### 8. Your server is ready
+
+<img src="docs/guide/8-ready.jpg" width="720" alt="The last page with the addresses of the apps and three numbered outlines">
+
+1. The addresses of your apps. Bookmark them.
+2. Make the first backup right away. It's read back afterwards, to be sure it's good.
+3. How to keep a copy outside the house, once a month.
+
+Further down it says how to use each app on your phone and TV.
+
+### 9. The dashboard
+
+This is the page you'll use from now on. Open it with the password you chose.
+
+<img src="docs/guide/9-dashboard.jpg" width="720" alt="The dashboard with five numbered outlines">
+
+1. Search for anything: an app, a setting or a drive. Under it is **Add an app**, which opens the wizard again.
+2. How the server is doing. "Restart needed" only means that an update waits for a restart.
+3. What the drop folder just sorted.
+4. Updates. Most apps update themselves at night. Apps that need care, like your photos, wait for your tap.
+5. Your apps. Green is good. Click an app to open it, or the three dots for more.
+
+Behind the three dots:
+
+<img src="docs/guide/10-app.jpg" width="720" alt="The menu of one app with six numbered outlines">
+
+1. Open the app.
+2. Restart it when it acts up.
+3. Help for this app, in plain words.
+4. Let it update itself at night, or not.
+5. Switch it off to save memory. Its settings stay.
+6. Remove it from your server. Its files and settings stay on the drive, so you can take it back later.
+
+At the bottom of the dashboard are your Telegram bots, what happened in the last 24 hours, and **Rescue**, with a manual for when something is broken.
+
+## How it works
+
+![Drawing: you choose on a page, the wizard downloads each program from its own maker, connects them, and the dashboard and the backup look after them. All on your own computer](docs/guide/how-it-works.svg)
+
+1. **It looks** at your computer: drives, memory, graphics card and what's already there.
+2. **It installs Docker**, the program that runs the containers.
+3. **It downloads each app from the people who made it.** They aren't in this repository.
+4. **It writes the settings:** folders, passwords, and which app may talk to which.
+5. **It checks** that every app really answers before it ticks it off.
+6. **It keeps watch.** The dashboard looks after the apps, and the backup runs every night at 3.
+
+Each app gets its own folder in `~/homelab/stacks`, with ordinary files you can read and change. So if you stop using the wizard, your server keeps working. You also get `SERVER.md`, a description of your server that you can give to any AI helper when you need help. Read it first, because it describes your home setup.
+
+### Is it private?
+
+- **Everything you type stays on that computer**, in files only you can read. There is no account and no tracking, and nothing is sent to me.
+- **The setup page only opens on the computer itself**, with a code that is made fresh each time.
+- **What does go out:** downloads from the makers of the apps, and whatever those apps do themselves. If you set up Telegram, the messages go through Telegram.
+
+### What it changes on your computer
+
+It needs your password, because installing programs needs that. It installs Docker and a few small tools, adds the drives you chose so they're there after a restart, and sets up the things you ticked on the Access page. It doesn't format drives, and it doesn't delete your files.
+
+## Who owns what
+
+**The wizard is free to use.** Take it, change it, share it, even sell it. MIT licence, see [LICENSE](LICENSE).
+
+**The programs it installs aren't mine.** They belong to the people who made them, and each one has its own licence. Most are open source, but **not all of them**. At home you can use them for free. Read the licence yourself before you use one in a business, sell it or pass it on.
+
+| Program | Licence | Good to know |
+|---|---|---|
+| Docker Engine, Docker Compose | Apache 2.0 | Open source |
+| Tailscale | BSD 3-Clause | The program on Linux is open source. The service behind it belongs to a company |
+| Jellyfin | GPL 2.0 | Open source |
+| Navidrome, Kavita, Paperless-ngx | GPL 3.0 | Open source |
+| Immich, Mealie, Vaultwarden, SearXNG | AGPL 3.0 | Open source |
+| Home Assistant | Apache 2.0 | Open source |
+| Mosquitto | EPL 2.0 or EDL 1.0 | Open source |
+| Actual Budget, Ollama | MIT | Open source. AI models have their own licences |
+| Frigate | MIT | On a graphics card it uses the YOLOv9 model, which is GPL 3.0 |
+| Portainer Community Edition | zlib | Open source. There is also a paid edition, which this isn't |
+| ClamAV | GPL 2.0 | Open source |
+| **Open WebUI** | Its own licence | **Not** open source in the strict sense: the name and logo have to stay, with a few exceptions |
+| **GameVault** (the server) | CC BY-NC-SA 4.0 | **Not** open source in the strict sense: no commercial use |
+
+I looked these up on 29 December 2026. Licences can change, so the program's own page is always right.
+
+## What isn't tested yet
+
+This is an early version, so here is the honest list.
+
+- **It has only run on virtual computers**, not yet on a real one. That test comes in January 2027.
+- **Never tried:** a graphics card, real cameras, a drive that really dies, and the restart when a real computer freezes.
+- **The update button for the wizard itself isn't switched on yet.** The apps do get their updates. If a new version of the wizard comes out before that, this page will say how to install it.
+- **It's made for a home.** Don't use it for a company, and don't open it to the internet.
+
+Did something go wrong? The details are in `~/homelab/wizard/install.log`, with passwords left out. You can [open an issue](https://github.com/AskewMisins/magic-wizard/issues) here. Look through what you paste first, so there's nothing private in it.
+
+## For programmers
+
+Plain Python and JavaScript, no frameworks, nothing to install first.
+
+| Part | What it is |
+|---|---|
+| `wizard.sh`, `engine/` | The setup page, looking at the computer, installing and restoring |
+| `modules/` | One folder per app: `module.json` (what it is, what to ask) and `compose.yml` |
+| `modules/watch/` | The dashboard, the warnings, the Telegram bots and the updates |
+| `modules/backup/` | The nightly backup |
+| `tests/` | The tests: `python3 -m unittest discover tests` |
+
+- **Adding an app:** look at `modules/mealie` for a small example.
+- **Changing an app on your own server:** put your change in `compose.override.yml` in that app's folder. The wizard never touches that file.
+
+## How it was made
+
+I'm not a programmer. I decided what it should do, what it must never do, and what a beginner should see. [Claude](https://claude.com/claude-code) wrote the code. It was installed, broken and fixed again on virtual computers, many times, before it came here.

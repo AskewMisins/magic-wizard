@@ -1,0 +1,2 @@
+- Other apps and devices log in with the name and password from its settings file on the server.
+- A device at home can't connect? Run the wizard again, tick 'Devices at home may connect to it' at Mosquitto, and use this server's address with port 1883 and that login.

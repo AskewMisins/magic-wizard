@@ -1,0 +1,11 @@
+{
+  "title": "Nightly backup", "tagline": "Your settings, safe on another drive",
+  "about": "Every night at 3 it copies the settings and databases of all apps into one file on the drive you choose. It keeps the last 7 days, 8 Sundays and the first of every month for a year.",
+  "category": "care", "order": 95, "site": "https://kopia.io/docs/installation/", "kind": "host", "ram_mb": 0, "disk_gb": 0.1, "default": true,
+  "packages": ["zstd", "rsync"],
+  "dirs": ["backups"],
+  "settings": [{"key": "COPY_FILES", "label": "Also keep a second copy of my photos and documents there", "type": "bool", "default": "false", "for_files": ["photos", "documents"],
+                "help": "Needs as much room again as your photos take. Only useful when the backup folder is on another drive. Files you delete stay in the copy."}],
+  "self": {"note": "Then make sure the folder with app settings is copied to another drive regularly."},
+  "backup": {}
+}

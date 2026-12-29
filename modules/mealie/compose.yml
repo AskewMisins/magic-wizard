@@ -1,0 +1,21 @@
+services:
+  mealie:
+    image: ghcr.io/mealie-recipes/mealie:latest
+    container_name: mealie
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ}
+      PUID: ${PUID}
+      PGID: ${PGID}
+      ALLOW_SIGNUP: "false"
+      BASE_URL: ${BASE_URL}
+      DEFAULT_GROUP: Home
+      DEFAULT_HOUSEHOLD: Home
+      MAX_WORKERS: "1"
+      WEB_CONCURRENCY: "1"
+    ports: ["${BIND}:${PORT}:9000"]
+    volumes: ["${APPS}/mealie:/app/data"]
+    mem_limit: 1g
+    networks: [homelab]
+networks:
+  homelab: {external: true}

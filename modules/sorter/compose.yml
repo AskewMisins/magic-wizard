@@ -1,0 +1,24 @@
+services:
+  sorter:
+    build: ./src
+    image: homelab-sorter:local
+    container_name: sorter
+    restart: unless-stopped
+    user: "${PUID}:${PGID}"
+    environment:
+      TZ: ${TZ}
+      DROP_DIR: ${DIR_DROP}
+      MOVIES_DIR: ${DIR_MOVIES}
+      SHOWS_DIR: ${DIR_SHOWS}
+      ANIME_DIR: ${DIR_ANIME}
+      AUDIOBOOKS_DIR: ${DIR_AUDIOBOOKS}
+      WAIT_MINUTES: ${WAIT_MINUTES}
+      CLAMAV: ${CLAMAV}
+      JELLYFIN_URL: ${JELLYFIN_URL}
+      JELLYFIN_API_KEY: ${JELLYFIN_API_KEY}
+    volumes: ["${APPS}/sorter:/data"]          # the media folders are added in compose.folders.yml
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    mem_limit: 256m
+    networks: [homelab]
+networks:
+  homelab: {external: true}

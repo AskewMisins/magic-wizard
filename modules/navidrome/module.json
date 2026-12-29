@@ -1,0 +1,11 @@
+{
+  "title": "Navidrome", "tagline": "Your own music streaming",
+  "about": "Streams your music collection to phones and browsers. Works with many music apps (anything that says 'Subsonic').",
+  "category": "media", "order": 30, "site": "https://www.navidrome.org/docs/installation/", "notes": "navidrome/navidrome", "ram_mb": 300, "disk_gb": 0.4, "account": true,
+  "dirs": ["music", "podcasts"],
+  "ports": [{"env": "PORT", "default": 4533, "https": 8444}],
+  "make": ["{apps}/navidrome/data", "{apps}/navidrome/backup"],
+  "health": {"path": "/ping"},
+  "self": {"images": ["deluan/navidrome"], "ports": [4533], "marks": ["Navidrome"], "units": ["navidrome.service"]},
+  "backup": {"paths": ["{apps}/navidrome"], "exclude": ["cache"]}
+}

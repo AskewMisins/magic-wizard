@@ -1,0 +1,3 @@
+- In the Bitwarden app, choose 'self-hosted' and fill in the https address of this app.
+- It only works through https, so through Tailscale.
+- Nobody can recover your main password, also not this server. Write it on paper.

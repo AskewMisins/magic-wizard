@@ -1,0 +1,3 @@
+- New books show up by themselves. Faster: the ⋯ next to the library → Scan.
+- One folder per series, with the files in it. Loose files next to each other get mixed up.
+- Someone else in the house: Settings → Users → Invite.

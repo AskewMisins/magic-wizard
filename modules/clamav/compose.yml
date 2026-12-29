@@ -1,0 +1,16 @@
+services:
+  clamav:
+    image: clamav/clamav:stable
+    container_name: clamav
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ}
+      FRESHCLAM_CHECKS: "12"           # new signatures every 2 hours
+    volumes:
+      - ${APPS}/clamav:/var/lib/clamav
+      - ./clamd.conf:/etc/clamav/clamd.conf:ro
+    mem_limit: 2g
+    cpus: 2
+    networks: [homelab]
+networks:
+  homelab: {external: true}

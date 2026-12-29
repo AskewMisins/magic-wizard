@@ -1,0 +1,41 @@
+services:
+  broker:
+    image: docker.io/library/redis:7-alpine
+    container_name: paperless-redis
+    restart: unless-stopped
+    user: "${PUID}:${PGID}"
+    volumes: ["${APPS}/paperless/redis:/data"]
+    mem_limit: 128m
+  paperless:
+    image: ghcr.io/paperless-ngx/paperless-ngx:latest
+    container_name: paperless
+    restart: unless-stopped
+    depends_on: [broker]
+    ports: ["${BIND}:${PORT}:8000"]
+    environment:
+      PAPERLESS_REDIS: redis://paperless-redis:6379
+      USERMAP_UID: ${PUID}
+      USERMAP_GID: ${PGID}
+      PAPERLESS_TIME_ZONE: ${TZ}
+      PAPERLESS_SECRET_KEY: ${PAPERLESS_SECRET_KEY}
+      PAPERLESS_ADMIN_USER: ${ADMIN_USER}
+      PAPERLESS_ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      PAPERLESS_ADMIN_MAIL: ${ADMIN_MAIL}
+      PAPERLESS_OCR_LANGUAGE: ${OCR_LANG}
+      PAPERLESS_OCR_LANGUAGES: ${OCR_INSTALL}
+      PAPERLESS_URL: ${PAPERLESS_URL}
+      PAPERLESS_ALLOWED_HOSTS: "*"               # it's only reachable where you allowed it
+      PAPERLESS_TASK_WORKERS: "1"                # one document at a time, so reading text never slows down the rest
+      PAPERLESS_THREADS_PER_WORKER: "2"
+      PAPERLESS_WEBSERVER_WORKERS: "1"
+      PAPERLESS_CONSUMER_RECURSIVE: "true"
+    volumes:
+      - ${APPS}/paperless/data:/usr/src/paperless/data
+      - ${DIR_DOCUMENTS}/library:/usr/src/paperless/media
+      - ${APPS}/paperless/export:/usr/src/paperless/export     # its own folder: the nightly copy empties it first
+      - ${DIR_DOCUMENTS}/Scan here:/usr/src/paperless/consume
+    mem_limit: 1536m
+    cpus: 2
+    networks: [default, homelab]
+networks:
+  homelab: {external: true}

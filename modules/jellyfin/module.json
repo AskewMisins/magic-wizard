@@ -1,0 +1,19 @@
+{
+  "title": "Jellyfin", "tagline": "Your own streaming service",
+  "about": "Plays your movies, shows and music on TVs, phones and browsers, with posters, subtitles and a login for everyone at home.",
+  "category": "media", "order": 20, "site": "https://jellyfin.org/downloads/server", "notes": "jellyfin/jellyfin", "ram_mb": 1500, "gpu_mb": 700, "disk_gb": 2.5, "default": true, "account": true,
+  "dirs": ["movies", "shows", "anime", "music", "audiobooks"],
+  "ports": [{"env": "PORT", "default": 8096, "https": 8441}],
+  "gpu": {
+    "nvidia": {"compose": "compose.nvidia.yml", "note": "The graphics card converts video for devices that can't play the original."},
+    "dri": {"compose": "compose.dri.yml", "note": "The graphics chip converts video for devices that can't play the original."}
+  },
+  "inside": "http://jellyfin:8096",
+  "libraries": [["Movies", "movies", "/media/Movies"], ["Shows", "tvshows", "/media/Shows"], ["Anime", "tvshows", "/media/Anime"], ["Music", "music", "/media/Music"], ["Audiobooks", "books", "/media/Audio Books"]],
+  "settings": [{"key": "JELLYFIN_API_KEY", "label": "Key for the other apps", "type": "made"}],
+  "env": {"RENDER_GID": "{render_gid}"},
+  "make": ["{apps}/jellyfin/config", "{apps}/jellyfin/cache"],
+  "health": {"path": "/health", "seconds": 240},
+  "self": {"images": ["jellyfin/jellyfin", "linuxserver/jellyfin"], "ports": [8096, 8097], "path": "/web/index.html", "marks": ["Jellyfin"], "units": ["jellyfin.service"], "ok_for_others": true},
+  "backup": {"paths": ["{apps}/jellyfin/config"], "exclude": ["metadata", "log", "transcodes"]}
+}

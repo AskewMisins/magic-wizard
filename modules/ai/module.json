@@ -1,0 +1,17 @@
+{
+  "title": "Local AI", "tagline": "An AI chat that stays at home",
+  "about": "Runs a small AI model on your own computer (Ollama) with a chat page (Open WebUI). Nothing you ask leaves the house. Not as clever as the big ones.",
+  "category": "tools", "order": 75, "site": "https://docs.openwebui.com/getting-started/quick-start/", "notes": "open-webui/open-webui", "ram_mb": 3500, "disk_gb": 10, "account": true,
+  "gpu_need": "Without a graphics card it works, but slowly.",
+  "fixed_ports": [11434], "ports": [{"env": "PORT", "default": 3080, "https": 8452}],
+  "gpu": {"nvidia": {"compose": "compose.nvidia.yml", "note": "Answers come many times faster."}},
+  "settings": [
+    {"key": "MODEL", "label": "AI model", "type": "model", "default": "auto", "help": "The wizard looks at your graphics card, your memory and the other apps you picked. You can download others on the dashboard any time."},
+    {"key": "WEBUI_SECRET_KEY", "label": "Internal key", "type": "generated"}
+  ],
+  "env": {"WEBUI_URL": "{url}", "WEBUI_ADMIN_EMAIL": "{owner_email}", "WEBUI_ADMIN_PASSWORD": "{owner_password}", "WEBUI_ADMIN_NAME": "{owner_name}"},
+  "make": ["{apps}/ai/ollama", "{apps}/ai/open-webui"],
+  "health": {"path": "/health", "seconds": 420},
+  "self": {"images": ["open-webui/open-webui"], "ports": [3000, 3080, 8080], "marks": ["Open WebUI"]},
+  "backup": {"paths": ["{apps}/ai/open-webui"], "exclude": ["cache", "vector_db"]}
+}

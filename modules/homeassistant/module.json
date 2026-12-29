@@ -1,0 +1,10 @@
+{
+  "title": "Home Assistant", "tagline": "Runs your smart home",
+  "about": "Lights, heating, sensors and cameras of any brand in one app, with automations. Works without the makers' clouds where it can.",
+  "category": "house", "order": 50, "site": "https://www.home-assistant.io/installation/", "notes": "home-assistant/core", "ram_mb": 700, "disk_gb": 3.7, "account": true, "needs": ["mosquitto"], "packages": ["avahi-daemon"],
+  "ports": [{"env": "PORT", "default": 8123, "https": 8460}],
+  "make": ["{apps}/homeassistant"],
+  "health": {"path": "/manifest.json", "seconds": 300},
+  "self": {"images": ["home-assistant/home-assistant", "homeassistant/home-assistant"], "ports": [8123], "marks": ["Home Assistant"]},
+  "backup": {"paths": ["{apps}/homeassistant"], "exclude": ["*.log*", "tts"]}
+}

@@ -1,0 +1,17 @@
+services:
+  searxng:
+    image: searxng/searxng:latest
+    container_name: searxng
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ}
+      SEARXNG_SECRET: ${SEARXNG_SECRET}
+      SEARXNG_PORT: "8090"
+    volumes:
+      - ${APPS}/search/config:/etc/searxng
+      - ${APPS}/search/cache:/var/cache/searxng
+    ports: ["${BIND}:${PORT}:8090"]
+    mem_limit: 512m
+    networks: [homelab]
+networks:
+  homelab: {external: true}

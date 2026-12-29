@@ -1,0 +1,45 @@
+services:
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION}
+    container_name: immich_server
+    restart: unless-stopped
+    depends_on: [redis, database]
+    environment: &env
+      TZ: ${TZ}
+      DB_HOSTNAME: immich_postgres
+      DB_USERNAME: postgres
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_DATABASE_NAME: immich
+      REDIS_HOSTNAME: immich_redis
+      IMMICH_MACHINE_LEARNING_URL: http://immich_machine_learning:3003
+    volumes:
+      - ${DIR_PHOTOS}:/data
+      - /etc/localtime:/etc/localtime:ro
+    ports: ["${BIND}:${PORT}:2283"]
+    cpus: ${IMMICH_CPUS}
+    networks: [default, homelab]
+  immich-machine-learning:
+    image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION}
+    container_name: immich_machine_learning
+    restart: unless-stopped
+    environment: *env
+    volumes: ["${APPS}/immich/models:/cache"]
+    cpus: ${IMMICH_CPUS}
+  redis:
+    image: docker.io/valkey/valkey:9
+    container_name: immich_redis
+    restart: unless-stopped
+  database:
+    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0
+    container_name: immich_postgres
+    restart: unless-stopped
+    user: "${PUID}:${PGID}"
+    shm_size: 128mb
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: immich
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    volumes: ["${APPS}/immich/postgres:/var/lib/postgresql/data"]
+networks:
+  homelab: {external: true}

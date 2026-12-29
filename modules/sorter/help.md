@@ -1,0 +1,6 @@
+- Drop folder: `{dir:drop}`. Sorted a few minutes after the last change.
+- Not recognised? Give the file or folder a better name (title + year, or S01E02 for episodes), and it tries again.
+- Force the kind: put it in a folder called `Movies`, `Shows` or `Anime` inside the drop folder.
+- Ripped a disc into several files? Small ones next to the movie become its extras. Several big ones: it asks you, in `What needs you.txt`.
+- Nothing is ever deleted: what isn't a movie or episode (pictures, text files, samples, a folder called Extras) goes to `Leftovers` inside the drop folder. Look there before you empty it.
+- With ClamAV everything is scanned before it's sorted. A find stays in the drop folder and you get a message. Files over 2 GB can't be scanned: those are sorted, and the dashboard says "not scanned". That isn't the same as safe.

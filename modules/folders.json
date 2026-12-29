@@ -1,0 +1,17 @@
+{
+  "movies":     {"label": "Movies", "name": "Movies", "help": "One folder per movie."},
+  "shows":      {"label": "TV shows", "name": "Shows", "help": "One folder per show."},
+  "anime":      {"label": "Anime", "name": "Anime", "help": "Anime series get their own place, apart from the other shows."},
+  "drop":       {"label": "Drop folder", "name": "Drop here", "help": "Put your ripped movies and shows in here. They are named and sorted into the right folder by themselves.", "near": "movies"},
+  "music":      {"label": "Music", "name": "Music", "help": "Your songs and albums."},
+  "podcasts":   {"label": "Podcasts", "name": "Podcasts", "help": "Podcast files."},
+  "audiobooks": {"label": "Audiobooks", "name": "Audio Books", "help": "One folder per author."},
+  "books":      {"label": "Books", "name": "Books", "help": "E-books and PDFs."},
+  "comics":     {"label": "Comics and manga", "name": "Comics", "help": "One folder per series."},
+  "photos":     {"label": "Photos and videos", "name": "Photos", "help": "Everything the phones back up. Can get big."},
+  "cameras":    {"label": "Camera recordings", "name": "Cameras", "help": "Security camera recordings. Written all day, so better a hard drive than an SSD."},
+  "documents":  {"label": "Documents", "name": "Documents", "help": "Scans, receipts and letters."},
+  "games":      {"label": "Games", "name": "Games", "help": "Your game installers and copies, one file per game."},
+  "backups":    {"label": "Backups", "name": "Backups", "help": "Nightly copies of all settings. Best on another drive than the apps."},
+  "appdata":    {"label": "App settings and databases", "name": "Apps", "help": "Small but important. Not the same drive as the backups, if you can."}
+}

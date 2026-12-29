@@ -1,0 +1,3 @@
+- Log in with the name (in small letters) and password you chose in the wizard.
+- Something broke after an update: Settings → System → Repairs usually says what to do.
+- Many Wi-Fi devices are found by themselves: Settings → Devices. Is one missing? Press Add integration there, pick its brand and fill in its address.

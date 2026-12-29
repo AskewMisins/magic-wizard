@@ -1,0 +1,18 @@
+{
+  "title": "Paperless", "tagline": "All your paperwork, searchable",
+  "about": "Scan or photograph letters, receipts and contracts once and find them again by any word that's in them.",
+  "category": "home", "order": 35, "site": "https://docs.paperless-ngx.com/setup/", "notes": "paperless-ngx/paperless-ngx", "ram_mb": 1300, "disk_gb": 2.5, "account": true,
+  "dirs": ["documents"],
+  "ports": [{"env": "PORT", "default": 8010, "https": 8443}],
+  "settings": [
+    {"key": "PAPERLESS_SECRET_KEY", "label": "Internal key", "type": "generated", "length": 64},
+    {"key": "OCR_LANG", "label": "Languages in your documents", "type": "text", "default": "eng", "pattern": "[a-z_]{3,8}(\\+[a-z_]{3,8})*",
+     "pattern_help": "Use three-letter codes joined with +, like eng+deu.", "help": "Three-letter codes joined with +. English = eng, French = fra, German = deu, Italian = ita, Norwegian = nor, Spanish = spa."}
+  ],
+  "env": {"PAPERLESS_URL": "{url}", "ADMIN_USER": "{owner_name}", "ADMIN_PASSWORD": "{owner_password}", "ADMIN_MAIL": "{owner_email}"},
+  "make": ["{apps}/paperless/data", "{apps}/paperless/redis", "{apps}/paperless/export", "{dir:documents}/library", "{dir:documents}/Scan here"],
+  "health": {"path": "/accounts/login/", "seconds": 360},
+  "self": {"images": ["paperless-ngx/paperless-ngx"], "ports": [8000, 8010], "marks": ["Paperless"]},
+  "backup": {"paths": ["{apps}/paperless/data"], "command": ["paperless", "document_exporter", "../export", "-d", "--no-progress-bar"], "copy": ["{apps}/paperless/export"],
+    "import": {"if_empty": "{dir:documents}/library/documents", "from": "paperless export", "command": ["paperless", "document_importer", "../export", "--no-progress-bar"]}}
+}

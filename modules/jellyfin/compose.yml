@@ -1,0 +1,22 @@
+services:
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    container_name: jellyfin
+    restart: unless-stopped
+    user: "${PUID}:${PGID}"
+    environment:
+      TZ: ${TZ}
+    ports:
+      - "${BIND}:${PORT}:8096"
+      - "${BIND}:7359:7359/udp"          # lets the TV app find the server by itself
+    volumes:
+      - ${APPS}/jellyfin/config:/config
+      - ${APPS}/jellyfin/cache:/cache
+      - ${DIR_MOVIES}:/media/Movies
+      - ${DIR_SHOWS}:/media/Shows
+      - ${DIR_ANIME}:/media/Anime
+      - ${DIR_MUSIC}:/media/Music
+      - ${DIR_AUDIOBOOKS}:/media/Audio Books
+    networks: [homelab]
+networks:
+  homelab: {external: true}

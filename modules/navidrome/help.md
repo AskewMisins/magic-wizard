@@ -1,0 +1,3 @@
+- New songs show up by themselves. Faster: the round arrow at the top right starts a scan.
+- Artist or album wrong? It reads the tags inside the files, not their names. Fix the tags and scan again.
+- Phone apps that say Subsonic work: use this address and your login.

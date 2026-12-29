@@ -1,0 +1,2 @@
+- Paste the link of a recipe. Some sites block that: then paste the text instead.
+- The shopping list works on the phone: open it in the browser and add it to the home screen.

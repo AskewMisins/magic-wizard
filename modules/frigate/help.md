@@ -1,0 +1,3 @@
+- A camera without a picture: unplug it for 10 seconds first. Cameras freeze more often than Frigate does.
+- New camera or changed password: run the wizard again.
+- Recordings fill the drive? Lower the number of days in the wizard.

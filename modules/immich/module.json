@@ -1,0 +1,17 @@
+{
+  "title": "Immich", "tagline": "Your own photo cloud",
+  "about": "The phone app backs up every photo and video to your server by itself. Finds people, places and things in them.",
+  "category": "photos", "order": 25, "site": "https://immich.app/docs/install/docker-compose", "notes": "immich-app/immich", "updates_why": "these are your photos, so read what's new first", "ram_mb": 3000, "gpu_mb": 1800, "disk_gb": 6, "default": true, "account": true, "updates": "ask",
+  "dirs": ["photos"],
+  "ports": [{"env": "PORT", "default": 2283, "https": 8442}],
+  "gpu": {"nvidia": {"compose": "compose.nvidia.yml", "note": "Recognising people and things goes many times faster. Downloads about 6 GB extra."}},
+  "settings": [
+    {"key": "DB_PASSWORD", "label": "Database password", "type": "generated"},
+    {"key": "IMMICH_VERSION", "label": "Version", "type": "text", "default": "release", "advanced": true, "help": "'release' is always the newest. Fill in a version like v3.1.0 to stay on that one."},
+    {"key": "IMMICH_CPUS", "label": "Processor threads it may use", "type": "text", "default": "{half_cpus}", "advanced": true, "pattern": "[0-9.]+", "help": "Importing a big photo collection can otherwise make movies stutter."}
+  ],
+  "make": ["{apps}/immich/postgres", "{apps}/immich/models"],
+  "health": {"path": "/api/server/ping", "seconds": 300},
+  "self": {"images": ["immich-app/immich-server"], "ports": [2283], "path": "/api/server/ping", "marks": ["pong"]},
+  "backup": {"postgres": [{"container": "immich_postgres", "user": "postgres", "db": "immich", "service": "database", "search_path": true, "data": "{apps}/immich/postgres"}], "note": "The photos themselves are your own files: keep a second copy of that folder too."}
+}

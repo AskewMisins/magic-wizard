@@ -1,0 +1,10 @@
+{
+  "title": "ClamAV", "tagline": "Virus scanner",
+  "about": "Checks your folders for viruses every week, and everything you put in the drop folder before it's sorted. Useful when Windows computers use files from this server.",
+  "category": "care", "order": 70, "site": "https://docs.clamav.net/manual/Installing/Docker.html", "notes": "Cisco-Talos/clamav", "ram_mb": 1800, "disk_gb": 0.7,
+  "files": ["clamd.conf"], "inside": "tcp://clamav:3310", "needs": ["watch"],
+  "mount_roots": {"service": "clamav", "dirs": "*", "read_only": true},
+  "make": ["{apps}/clamav"],
+  "self": {"images": ["clamav/clamav"], "units": ["clamav-daemon.service"]},
+  "backup": {}
+}

@@ -1,0 +1,3 @@
+- Put each game as one zip, 7z or exe in the games folder, with the year in the name, like: My Game (2015).zip
+- New games show up within the hour.
+- You need the GameVault app on your Windows PC to install and play them.

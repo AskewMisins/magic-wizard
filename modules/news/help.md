@@ -1,0 +1,5 @@
+- Topics, stations, time and language: on this dashboard, under Morning news.
+- Make one now shows how it looks, without waiting for tomorrow.
+- It's made half an hour early, because a small AI needs a few minutes for it.
+- An AI makes mistakes, a small one more often. The links go to the real articles.
+- A station that doesn't answer is skipped that day.

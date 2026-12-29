@@ -1,0 +1,10 @@
+services:
+  portainer:
+    image: portainer/portainer-ce:lts
+    container_name: portainer
+    restart: unless-stopped
+    ports: ["${BIND}:${PORT}:9000"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${APPS}/portainer:/data
+    mem_limit: 256m

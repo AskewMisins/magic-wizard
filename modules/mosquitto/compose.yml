@@ -1,0 +1,15 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: mosquitto
+    restart: unless-stopped
+    user: "${PUID}:${PGID}"
+    environment: {TZ: "${TZ}"}
+    volumes:
+      - ${APPS}/mosquitto/config:/mosquitto/config
+      - ${APPS}/mosquitto/data:/mosquitto/data
+      - ${APPS}/mosquitto/log:/mosquitto/log
+    mem_limit: 64m
+    networks: [homelab]
+networks:
+  homelab: {external: true}

@@ -1,0 +1,8 @@
+- Send your bot the name of a movie or show, tap the right one, and tap Add to wishlist. For a song or album, tap Look for music instead. The title together with the artist works best.
+- `/wishes` shows the list, `/ready` shows what arrived lately.
+- Tap a wish to answer it: I'm looking for it, It's on the server, Couldn't find it, or take it off. Whoever wished gets a message.
+- Somebody new writes to the bot? You get a message with Allow and No. `/people` shows who may use it, and takes somebody off again.
+- The dashboard has the same list under People. There you can also switch per person what they may wish for and whether they see everybody's wishes, change a name, or remove somebody.
+- Which bot the wishlist lives in is chosen on the dashboard, under Telegram bots.
+- It's only a list. You get it yourself, from your own disc for example. Put a movie or show in the drop folder and the rest goes by itself: whoever wished for it gets a message as soon as it's in Jellyfin. Music goes straight into your music folder, and then the same happens.
+- Movies are looked up through Jellyfin, music at musicbrainz.org. They only get the name you typed.

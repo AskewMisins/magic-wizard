@@ -1,0 +1,4 @@
+- Every Sunday night it checks your folders. Finds show up on this page. Nothing is deleted by itself.
+- With the drop folder: what you put in there is scanned first. A find stays there, out of your library, and you get a message.
+- Files over 2 GB can't be checked, no virus scanner of this kind can. On a server those are nearly always movies.
+- It keeps the list of known viruses in memory, that's why it uses more than a gigabyte.

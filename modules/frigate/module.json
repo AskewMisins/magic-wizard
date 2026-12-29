@@ -1,0 +1,31 @@
+{
+  "title": "Frigate", "tagline": "Security cameras that know what they see",
+  "about": "Records your own IP cameras and only keeps the moments with a person or animal in them. Works with most cameras that have RTSP (Tapo, Reolink, Hikvision, Amcrest...).",
+  "category": "house", "order": 52, "site": "https://docs.frigate.video/frigate/installation", "notes": "blakeblackshear/frigate", "updates_why": "camera settings sometimes change with a new version", "ram_mb": 1800, "gpu_mb": 700, "disk_gb": 9, "account": true, "private": true, "updates": "ask", "after": ["mosquitto"],
+  "dirs": ["cameras"],
+  "ports": [{"env": "PORT", "default": 8971, "https": 8451}, {"env": "API_PORT", "default": 5000}],
+  "gpu_need": "Every camera costs processor time all day. Up to about 3 cameras is fine without a graphics card.",
+  "gpu": {
+    "nvidia": {"compose": "compose.nvidia.yml", "note": "The card watches the video and recognises people. Sharper and hardly any work for the processor. Downloads about 7 GB extra and builds its AI model once (10 minutes)."},
+    "dri": {"compose": "compose.dri.yml", "note": "The graphics chip unpacks the video, which saves a lot of processor time."}
+  },
+  "settings": [
+    {"key": "CAMERAS", "label": "Cameras", "type": "list", "one": "camera", "prefix": "FRIGATE_CAM", "required": true,
+     "help": "Make a separate camera login in the camera's own app first (Tapo: Settings → Advanced → Camera account). It isn't your account with the maker.",
+     "fields": [
+       {"key": "name", "label": "Name", "type": "text", "required": true, "placeholder": "Front door"},
+       {"key": "brand", "label": "Brand", "type": "choice", "default": "tapo", "choices": [["tapo", "Tapo"], ["reolink", "Reolink"], ["hikvision", "Hikvision"], ["amcrest", "Amcrest / Dahua"], ["other", "Another brand"]]},
+       {"key": "address", "label": "Address", "type": "text", "required": true, "placeholder": "192.168.1.50", "when": {"brand": ["tapo", "reolink", "hikvision", "amcrest"]}},
+       {"key": "main", "label": "Sharp picture (RTSP address)", "type": "text", "required": true, "placeholder": "rtsp://192.168.1.50:554/stream1", "when": {"brand": ["other"]}, "help": "Without name and password in it."},
+       {"key": "sub", "label": "Small picture (RTSP address)", "type": "text", "placeholder": "rtsp://192.168.1.50:554/stream2", "when": {"brand": ["other"]}, "help": "Leave empty if there is only one."},
+       {"key": "user", "label": "Camera login name", "type": "text", "env": true},
+       {"key": "password", "label": "Camera password", "type": "secret", "env": true, "saved_as": "address"}
+     ]},
+    {"key": "KEEP_DAYS", "label": "Days to keep recordings", "type": "text", "default": "30", "pattern": "\\d{1,4}"},
+    {"key": "WATCH_FOR", "label": "Keep moments with", "type": "choice", "default": "person", "choices": [["person", "People"], ["person,cat,dog", "People, cats and dogs"], ["person,car", "People and cars"], ["person,car,cat,dog", "All of these"]]}
+  ],
+  "make": ["{apps}/frigate/model_cache"],
+  "health": {"path": "/api/version", "seconds": 300, "codes": [401]},
+  "self": {"images": ["blakeblackshear/frigate"], "ports": [8971, 5000], "marks": ["Frigate"]},
+  "backup": {"paths": ["{apps}/frigate"], "exclude": ["facedet"]}
+}

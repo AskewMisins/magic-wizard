@@ -1,0 +1,3 @@
+- Open it through its https address. Without https the browser refuses to run it.
+- Your bank's file: open the account → Import. CSV, OFX and QFX work.
+- Forgot the password? Your budgets are safe in the backup, but the password can't be read back.

@@ -1,0 +1,2 @@
+- Fewer results than usual: one of the big search engines blocks it for a while. The others keep working.
+- Make it the standard in your browser: add its address as a search engine.

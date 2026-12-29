@@ -1,0 +1,15 @@
+{
+  "title": "Mosquitto", "tagline": "Lets smart things talk to each other",
+  "about": "A small message box (MQTT) between Home Assistant, cameras and smart devices. No page of its own.",
+  "category": "house", "order": 48, "site": "https://mosquitto.org/download/", "ram_mb": 20, "disk_gb": 0.1,
+  "fixed_ports": [{"port": 1883, "if": "DEVICES"}],
+  "settings": [
+    {"key": "MQTT_USER", "label": "Login name for devices", "type": "text", "default": "homelab", "advanced": true, "pattern": "[A-Za-z0-9_-]{2,30}"},
+    {"key": "DEVICES", "label": "Devices at home may connect to it (port 1883)", "type": "bool", "default": "false",
+     "help": "Only for smart devices that send their news by MQTT themselves (Tasmota, Shelly, ESPHome). Home Assistant and Frigate don't need it."},
+    {"key": "MQTT_PASSWORD", "label": "Password for devices", "type": "generated", "length": 24}
+  ],
+  "make": ["{apps}/mosquitto/config", "{apps}/mosquitto/data", "{apps}/mosquitto/log"],
+  "self": {"images": ["eclipse-mosquitto"], "units": ["mosquitto.service"]},
+  "backup": {"paths": ["{apps}/mosquitto/config", "{apps}/mosquitto/data"]}
+}

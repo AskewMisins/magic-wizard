@@ -1,0 +1,1 @@
+- It can do everything with every app, so keep its password safe.

@@ -1,0 +1,41 @@
+services:
+  gamevault:
+    image: phalcode/gamevault-backend:latest
+    container_name: gamevault
+    restart: unless-stopped
+    depends_on: [db]
+    environment:
+      TZ: ${TZ}
+      PUID: ${PUID}
+      PGID: ${PGID}
+      DB_HOST: gamevault-db
+      DB_USERNAME: gamevault
+      DB_PASSWORD: ${DB_PASSWORD}
+      SERVER_ADMIN_USERNAME: ${SERVER_ADMIN_USERNAME}
+      SERVER_ADMIN_PASSWORD: ${SERVER_ADMIN_PASSWORD}
+      SERVER_REGISTRATION_DISABLED: ${SIGNUP_CLOSED:-true}   # new people are added by you
+      GAMES_INDEX_INTERVAL_IN_MINUTES: "60"
+      METADATA_IGDB_CLIENT_ID: ${IGDB_ID:-}
+      METADATA_IGDB_CLIENT_SECRET: ${IGDB_SECRET:-}
+    volumes:
+      - ${DIR_GAMES}:/files:ro                  # read-only: it can never change or delete a game
+      - ${APPS}/gamevault/media:/media
+      - ${APPS}/gamevault/logs:/logs
+      - ${APPS}/gamevault/config:/config
+    ports: ["${BIND}:${PORT}:8080"]
+    mem_limit: 1g
+    cpus: 2
+    networks: [default, homelab]
+  db:
+    image: postgres:18
+    container_name: gamevault-db
+    restart: unless-stopped
+    user: "${PUID}:${PGID}"
+    environment:
+      POSTGRES_USER: gamevault
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: gamevault
+    volumes: ["${APPS}/gamevault/db:/var/lib/postgresql"]
+    mem_limit: 512m
+networks:
+  homelab: {external: true}

@@ -1,0 +1,15 @@
+{
+  "title": "Server watch and dashboard", "tagline": "Tells you when something breaks",
+  "about": "One page with everything: which apps run, how full and warm the drives are, updates, restart buttons, logs and help. It sends a Telegram message when something breaks, and again when it's fixed.",
+  "category": "care", "order": 90, "site": "https://github.com/louislam/uptime-kuma", "kind": "host", "ram_mb": 60, "disk_gb": 0.1, "default": true, "account": true,
+  "packages": ["python3-psutil", "smartmontools", "lm-sensors", "rsync", "openssh-client"],
+  "ports": [{"env": "PORT", "default": 8099, "https": 8459}],
+  "settings": [
+    {"key": "WATCH_TOKEN", "label": "Telegram bot token (optional)", "type": "telegram_token", "help": "For messages on your phone. In Telegram, open @BotFather, send /newbot, choose a name, and paste the token it gives you here. Leave empty to do without; you can add one on the dashboard any time."},
+    {"key": "WATCH_OWNER", "label": "Your Telegram number", "type": "telegram_id", "token": "WATCH_TOKEN", "help": "So the bot only listens to you."},
+    {"key": "AUTO_UPDATE", "label": "Update apps by itself at night", "type": "bool", "default": "true", "help": "One at a time, with a check afterwards. If an app doesn't start any more, the old version is put back. Apps that need care, like your photos, wait for your tap."},
+    {"key": "WIZARD_CHECK", "label": "Look once a day for a newer version of this wizard", "type": "bool", "default": "true", "advanced": true, "help": "It asks GitHub, and only tells you. Installing it is always your own tap."}
+  ],
+  "self": {"note": "Without it nobody tells you when a drive is full or an app is down."},
+  "backup": {"paths": ["{work}/watch/state.json", "{work}/watch/bots.json"]}
+}

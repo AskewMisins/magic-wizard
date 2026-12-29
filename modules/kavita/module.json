@@ -1,0 +1,11 @@
+{
+  "title": "Kavita", "tagline": "Reads books, comics and manga",
+  "about": "A reading room in the browser for e-books, PDFs, comics and manga. Remembers where you were.",
+  "category": "media", "order": 40, "site": "https://wiki.kavitareader.com/installation/docker/", "notes": "Kareadita/Kavita", "ram_mb": 500, "disk_gb": 0.8, "account": true,
+  "dirs": ["books", "comics"],
+  "ports": [{"env": "PORT", "default": 5002, "https": 8456}],
+  "make": ["{apps}/kavita"],
+  "health": {"path": "/api/health"},
+  "self": {"images": ["jvmilazz0/kavita", "kareadita/kavita", "linuxserver/kavita"], "ports": [5000, 5002], "marks": ["Kavita"]},
+  "backup": {"paths": ["{apps}/kavita"], "exclude": ["cache", "covers", "logs", "temp"]}
+}

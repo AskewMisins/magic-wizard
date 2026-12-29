@@ -1,0 +1,16 @@
+{
+  "title": "GameVault", "tagline": "Your own game shelf",
+  "about": "Keeps the games you own (without copy protection) on the server and installs them on your PC from a nice library.",
+  "category": "media", "order": 60, "site": "https://gamevau.lt/docs/server-docs/setup/", "notes": "Phalcode/gamevault-backend", "ram_mb": 700, "disk_gb": 2, "account": true,
+  "dirs": ["games"],
+  "ports": [{"env": "PORT", "default": 8091, "https": 8446}],
+  "settings": [
+    {"key": "DB_PASSWORD", "label": "Database password", "type": "generated"},
+    {"key": "IGDB_ID", "label": "Covers and descriptions: Client ID", "type": "text", "help": "Optional and free. GameVault gets covers from IGDB, which wants a Twitch account: go to dev.twitch.tv/console, register an application (category: Application Integration, address: http://localhost) and copy its Client ID. Leave it empty for plain titles."},
+    {"key": "IGDB_SECRET", "label": "Covers and descriptions: Client Secret", "type": "secret", "help": "On the same page: New Secret."}],
+  "make": ["{apps}/gamevault/media", "{apps}/gamevault/logs", "{apps}/gamevault/config", "{apps}/gamevault/db"],
+  "env": {"SERVER_ADMIN_USERNAME": "{owner_name}", "SERVER_ADMIN_PASSWORD": "{owner_password}"},
+  "health": {"path": "/api/status", "seconds": 240, "codes": [401]},
+  "self": {"images": ["phalcode/gamevault-backend"], "ports": [8080, 8091], "path": "/api/status", "marks": ["healthy", "version"]},
+  "backup": {"paths": ["{apps}/gamevault/config", "{apps}/gamevault/media"], "postgres": [{"container": "gamevault-db", "user": "gamevault", "db": "gamevault", "service": "db", "data": "{apps}/gamevault/db"}]}
+}

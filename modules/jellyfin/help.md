@@ -1,0 +1,3 @@
+- Libraries read the media folders directly; new files show up within minutes.
+- Something missing? Dashboard → Libraries → Scan all libraries. The very first file in an empty library, like your first music, always needs that.
+- The movie or show has the wrong poster: open it → ⋮ → Identify.

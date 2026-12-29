@@ -1,0 +1,13 @@
+{
+  "title": "Wishlist", "tagline": "Family and friends say what they'd like to watch or hear",
+  "about": "Type the name of a movie, show, song or album to your Telegram bot and it shows the poster or cover. One tap puts it on the wishlist. You hear about new wishes and can answer them with a tap, and whoever asked hears it when it's in Jellyfin. It's only a list: getting it is up to you.",
+  "category": "media", "order": 91, "site": "https://core.telegram.org/bots", "kind": "host", "ram_mb": 5, "disk_gb": 0.1, "goes_with": ["jellyfin", "sorter"], "needs": ["jellyfin", "watch"],
+  "settings": [
+    {"key": "WISH_OWN", "label": "Use a second Telegram bot, just for the wishlist", "type": "bool", "default": "false", "help": "Better when family or friends use it: warnings about the server then don't get lost between the wishes. Without it, one bot does both."},
+    {"key": "WISH_TOKEN", "label": "Token of the second bot", "type": "telegram_token", "when": {"WISH_OWN": "true"}, "help": "Make it with @BotFather, the same way as the first one, and paste its token here."},
+    {"key": "WISH_ALL", "label": "Everybody sees all wishes", "type": "bool", "default": "true", "help": "With the names of who wished. Switched off, people only see their own, and you see everything."}
+  ],
+  "env": {"JELLYFIN_LOCAL": "{local:jellyfin}", "JELLYFIN_ADDRESS": "{url:jellyfin}", "JELLYFIN_API_KEY": "{set:jellyfin.JELLYFIN_API_KEY}"},
+  "self": {"note": "A shared note on everybody's phone does the job too."},
+  "backup": {"paths": ["{work}/watch/wishes.json"]}
+}

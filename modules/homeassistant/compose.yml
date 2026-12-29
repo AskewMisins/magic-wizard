@@ -1,0 +1,14 @@
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: homeassistant
+    restart: unless-stopped
+    environment: {TZ: "${TZ}"}
+    ports: ["${BIND}:${PORT}:8123"]
+    volumes:
+      - ${APPS}/homeassistant:/config
+      - /etc/localtime:/etc/localtime:ro
+    mem_limit: 1g
+    networks: [homelab]
+networks:
+  homelab: {external: true}

@@ -1,0 +1,13 @@
+services:
+  actual:
+    image: docker.io/actualbudget/actual-server:latest
+    container_name: actual-budget
+    restart: unless-stopped
+    user: "${PUID}:${PGID}"
+    environment: {TZ: "${TZ}"}
+    ports: ["${BIND}:${PORT}:5006"]
+    volumes: ["${APPS}/actual:/data"]
+    mem_limit: 512m
+    networks: [homelab]
+networks:
+  homelab: {external: true}

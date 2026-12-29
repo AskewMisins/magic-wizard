@@ -1,0 +1,14 @@
+{
+  "title": "Vaultwarden", "tagline": "Your own password manager",
+  "about": "Keeps passwords for the whole family, for the Bitwarden apps and browser add-ons. Everything is locked before it leaves your phone.",
+  "category": "home", "order": 55, "site": "https://github.com/dani-garcia/vaultwarden/wiki", "notes": "dani-garcia/vaultwarden", "ram_mb": 100, "disk_gb": 0.4, "private": true,
+  "ports": [{"env": "PORT", "default": 8222, "https": 443}],
+  "note": "Only works over Tailscale's https address.",
+  "settings": [{"key": "SIGNUPS_ALLOWED", "label": "New accounts can be made", "type": "bool", "default": "true",
+                "help": "Leave this on while your family makes accounts. Then switch it off and run the wizard again."}],
+  "env": {"DOMAIN": "{url}"},
+  "make": ["{apps}/vaultwarden"],
+  "health": {"path": "/alive"},
+  "self": {"images": ["vaultwarden/server"], "ports": [8222, 80], "marks": ["Vaultwarden"]},
+  "backup": {"paths": ["{apps}/vaultwarden"]}
+}

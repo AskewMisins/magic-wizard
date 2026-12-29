@@ -1,0 +1,11 @@
+{
+  "title": "Web search", "tagline": "A search engine that doesn't follow you",
+  "about": "SearXNG asks the big search engines for you and shows the results without ads or tracking.",
+  "category": "tools", "order": 65, "site": "https://docs.searxng.org/admin/installation-docker.html", "ram_mb": 250, "disk_gb": 0.4, "private": true,
+  "ports": [{"env": "PORT", "default": 8888, "https": 8888}],
+  "settings": [{"key": "SEARXNG_SECRET", "label": "Internal key", "type": "generated", "length": 64}],
+  "make": ["{apps}/search/config", "{apps}/search/cache"],
+  "health": {"path": "/healthz"},
+  "self": {"images": ["searxng/searxng"], "ports": [8080, 8888], "marks": ["SearXNG"]},
+  "backup": {"paths": ["{apps}/search/config"]}
+}

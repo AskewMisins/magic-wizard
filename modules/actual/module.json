@@ -1,0 +1,11 @@
+{
+  "title": "Actual Budget", "tagline": "Where the money goes",
+  "about": "A budget app: income, spending per category and graphs. Your numbers never leave the server.",
+  "category": "home", "order": 45, "site": "https://actualbudget.org/docs/install/", "notes": "actualbudget/actual", "ram_mb": 250, "disk_gb": 0.6, "account": true, "private": true,
+  "ports": [{"env": "PORT", "default": 5006, "https": 8445}],
+  "note": "Needs Tailscale's https to work from other devices.",
+  "make": ["{apps}/actual"],
+  "health": {"path": "/info"},
+  "self": {"images": ["actualbudget/actual-server"], "ports": [5006], "marks": ["Actual"]},
+  "backup": {"paths": ["{apps}/actual"]}
+}

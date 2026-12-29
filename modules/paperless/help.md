@@ -1,0 +1,3 @@
+- Put a scan or PDF in the folder 'Scan here'. It disappears from there once it's in.
+- A big PDF takes a few minutes before you can search in it.
+- Nothing happens with a file? The Log says why it was refused.

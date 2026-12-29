@@ -1,0 +1,40 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    restart: unless-stopped
+    ports: ["127.0.0.1:11434:11434"]
+    volumes: ["${APPS}/ai/ollama:/root/.ollama"]
+    environment:
+      TZ: ${TZ}
+      OLLAMA_KEEP_ALIVE: "5m"              # gives the memory back after 5 quiet minutes
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_NO_CLOUD: "1"                 # only models on this computer
+    mem_limit: ${OLLAMA_MEM:-4g}         # worked out from the memory of this computer, so the rest keeps enough
+    networks: [homelab]
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: open-webui
+    restart: unless-stopped
+    depends_on: [ollama]
+    ports: ["${BIND}:${PORT}:8080"]
+    volumes: ["${APPS}/ai/open-webui:/app/backend/data"]
+    environment:
+      TZ: ${TZ}
+      OLLAMA_BASE_URL: http://ollama:11434
+      WEBUI_URL: ${WEBUI_URL}
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY}
+      WEBUI_ADMIN_EMAIL: ${WEBUI_ADMIN_EMAIL}
+      WEBUI_ADMIN_PASSWORD: ${WEBUI_ADMIN_PASSWORD}
+      WEBUI_ADMIN_NAME: ${WEBUI_ADMIN_NAME}
+      ENABLE_SIGNUP: "false"
+      ENABLE_OPENAI_API: "false"
+      ANONYMIZED_TELEMETRY: "false"
+      DO_NOT_TRACK: "true"
+      SCARF_NO_ANALYTICS: "true"
+      DEFAULT_MODELS: ${MODEL:-}
+    mem_limit: 1536m
+    networks: [homelab]
+networks:
+  homelab: {external: true}

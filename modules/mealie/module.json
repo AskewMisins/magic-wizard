@@ -1,0 +1,11 @@
+{
+  "title": "Mealie", "tagline": "Recipes, meal plans, shopping lists",
+  "about": "Paste a link to a recipe and it saves just the recipe, without the ads. Plans the week and makes the shopping list.",
+  "category": "home", "order": 46, "site": "https://docs.mealie.io/documentation/getting-started/installation/installation-checklist/", "notes": "mealie-recipes/mealie", "ram_mb": 600, "disk_gb": 1.6, "account": true,
+  "ports": [{"env": "PORT", "default": 9925, "https": 8454}],
+  "env": {"BASE_URL": "{url}"},
+  "make": ["{apps}/mealie"],
+  "health": {"path": "/api/app/about", "seconds": 240},
+  "self": {"images": ["mealie-recipes/mealie"], "ports": [9000, 9925], "marks": ["Mealie"]},
+  "backup": {"paths": ["{apps}/mealie"], "exclude": ["*.log"]}
+}

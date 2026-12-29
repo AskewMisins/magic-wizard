@@ -1,0 +1,11 @@
+{
+  "title": "Morning news", "tagline": "The headlines you choose, summed up by your own AI",
+  "about": "Every morning it reads the headlines of the stations you pick (BBC, NPR, Ars Technica and many more, or any news site), and the AI on your own computer sums them up in your language, with links to the articles. On your phone through Telegram, and on the dashboard. It needs the local AI, so it comes along.",
+  "category": "tools", "order": 92, "site": "https://en.wikipedia.org/wiki/RSS", "kind": "host", "ram_mb": 5, "disk_gb": 0.1, "needs": ["ai", "watch"],
+  "settings": [
+    {"key": "NEWS_AT", "label": "When", "type": "text", "default": "07:00", "pattern": "([01]\\d|2[0-3]):[0-5]\\d", "pattern_help": "Morning news: the time looks like 07:00.", "help": "The topics, the stations and everything else are on the dashboard, under Morning news."},
+    {"key": "NEWS_LANG", "label": "Language of the summary", "type": "choice", "default": "English", "choices": [["English", "English"], ["Danish", "Danish"], ["Dutch", "Dutch"], ["Finnish", "Finnish"], ["French", "French"], ["German", "German"], ["Italian", "Italian"], ["Norwegian", "Norwegian"], ["Polish", "Polish"], ["Portuguese", "Portuguese"], ["Spanish", "Spanish"], ["Swedish", "Swedish"]], "help": "Small models are best at English. In other languages they make more mistakes."}
+  ],
+  "self": {"note": "Any app for RSS feeds shows the same headlines, without the summary."},
+  "backup": {"paths": ["{work}/watch/news.json"]}
+}

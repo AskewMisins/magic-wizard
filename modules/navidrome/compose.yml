@@ -1,0 +1,25 @@
+services:
+  navidrome:
+    image: deluan/navidrome:latest
+    container_name: navidrome
+    restart: unless-stopped
+    user: "${PUID}:${PGID}"
+    environment:
+      TZ: ${TZ}
+      ND_LOGLEVEL: info
+      ND_SESSIONTIMEOUT: 24h
+      ND_SCANNER_SCHEDULE: 1h              # new music shows up within the hour, also when the drive doesn't report it
+      ND_BACKUP_PATH: /backup              # its own copy of the database, every night, 7 kept
+      ND_BACKUP_SCHEDULE: "30 3 * * *"
+      ND_BACKUP_COUNT: "7"
+      ND_ENABLEINSIGHTSCOLLECTOR: "false"  # no usage statistics to anyone
+    ports: ["${BIND}:${PORT}:4533"]
+    volumes:
+      - ${APPS}/navidrome/data:/data
+      - ${APPS}/navidrome/backup:/backup
+      - ${DIR_MUSIC}:/music:ro
+      - ${DIR_PODCASTS}:/podcasts:ro
+    mem_limit: 512m
+    networks: [homelab]
+networks:
+  homelab: {external: true}

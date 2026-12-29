@@ -1,0 +1,2 @@
+- Updates: read immich.app's release notes first. The server and the machine-learning part must have the same version.
+- Add family members under Administration → Users.
