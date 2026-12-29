@@ -236,6 +236,8 @@ Did something go wrong? The details are in `~/homelab/wizard/install.log`, with 
 
 ## What's coming
 
+This project isn't abandoned. I'm still working on it, and this is what's next.
+
 **Already built, still to be tested for real**
 
 - **Graphics cards**, for faster video, photo search, cameras and local AI. The wizard already offers it, but it has never run with a real card.
@@ -248,6 +250,14 @@ Did something go wrong? The details are in `~/homelab/wizard/install.log`, with 
 
 - The first installation on a real computer, in January 2027.
 - A clearer first page in the wizard. It says nothing changes until you press Install, but connecting a new drive happens right away.
+
+## Can I help?
+
+**Ideas and bug reports: yes, please.** [Open an issue](https://github.com/AskewMisins/magic-wizard/issues) and tell me what you miss or what went wrong.
+
+**Code: not for now.** This program gets full rights on somebody's computer. I don't want to answer for something a stranger hid in it, so I don't take code from others. That's no judgement about you. It just means I know where every change comes from.
+
+**Want to do it your own way?** Go ahead. Make your own copy, change it and share it. The license allows all of that.
 
 ## For programmers
 
