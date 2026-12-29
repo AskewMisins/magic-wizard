@@ -2,9 +2,14 @@
 
 **Turns a spare computer into your own home server. You tick what you want on one page, and it finds the programs, installs them and puts them together.**
 
+![Keep it at home. Home network or VPN only. Never open to the internet. Use it at your own risk, there is no guarantee.](docs/safety.svg)
+
 ![The setup page with apps to tick, and the finished dashboard next to it](docs/guide/top.jpg)
 
 [What you get](#what-you-get) · [How to use it](#how-to-use-it) · [How it works](#how-it-works) · [Who owns what](#who-owns-what) · [What isn't tested](#what-isnt-tested-yet) · [What's coming](#whats-coming)
+
+> [!WARNING]
+> **This server is for you and your family, not for the public.** Use it on your home network, or from outside through a VPN like Tailscale. The wizard opens nothing to the internet, so please leave it that way. A login page that anyone can reach is one that anyone can attack, and behind it are your photos, papers and passwords. If you open it anyway, it's at your own risk, and nobody can promise that it's safe.
 
 ## Why I made it
 
@@ -230,7 +235,7 @@ This is an early version, so here is the honest list.
 - **It has only run on virtual computers**, not yet on a real one.
 - **Never tried:** real cameras, a drive that really dies, and the restart when a real computer freezes.
 - **Some parts are built, but still wait for a real test.** They're in the list under [What's coming](#whats-coming).
-- **It's made for a home.** Don't use it for a company, and don't open it to the internet.
+- **It's made for a home.** Don't use it for a company.
 
 Did something go wrong? The details are in `~/homelab/wizard/install.log`, with passwords left out. You can [open an issue](https://github.com/AskewMisins/magic-wizard/issues) here. Look through what you paste first, so there's nothing private in it.
 
