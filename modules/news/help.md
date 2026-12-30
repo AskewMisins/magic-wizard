@@ -3,3 +3,6 @@
 - It's made half an hour early, because a small AI needs a few minutes for it.
 - An AI makes mistakes, a small one more often. The links go to the real articles.
 - A station that doesn't answer is skipped that day.
+- A voice message too: Morning news, Change, Also as a voice message. It's made on this computer, without internet.
+- Spoken language: the whole message is in that language. The AI translates topics whose text is in another one. A small AI makes mistakes in that, also in numbers and places: believe the text.
+- No voice message in Telegram? The reason is on this dashboard, under Morning news. The text always comes.

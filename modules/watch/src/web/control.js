@@ -35,7 +35,7 @@ function things() {
   add("Updates and versions", "Every app, and what updates by itself", "newest version upgrade night automatic", everySheet);
   if (D.programs) add("Docker, Tailscale, graphics driver, system", "Versions and updates of the computer itself", "nvidia apt ubuntu upgrade security package", () => jump("programs"));
   if (D.models) add("AI models", "Which ones fit, download, remove", "ollama llm chat gpu model size", () => jump("models"));
-  if (D.news) add("Morning news", "Topics, stations, time, language", "rss headlines report", () => jump("news"));
+  if (D.news) { add("Morning news", "Topics, stations, time, language", "rss headlines report", () => jump("news")); add("Morning news: voice message", "Hear it instead of reading it", "speak spoken audio sound listen read out loud language", () => newsSheet()); }
   for (const s of (D.settings || {}).watch || []) add("Dashboard: " + s, "Change it in the wizard", "setting telegram", () => wizard("details/watch"));
   if (has("backup")) { add("Backup: where and what", "Change it in the wizard", "restore copy safe nightly", () => wizard("storage")); add("Back up now", "Takes a few minutes", "restore copy safe", () => act("backup", "")); }
   add("Telegram bots", "What they write about, commands, another bot", "message warning notification phone", () => jump("bots"));
@@ -148,10 +148,11 @@ MORE.news = {
   draw: (N) => {
     if (!N) return null;
     const model = N.model || N.best, r = N.last;
-    return [h("h2", {}, "Morning news"), h("div", { class: "list" }, h("div", { class: "row" }, h("div", { class: "fill" }, h("b", {}, N.on ? `Every morning at ${N.at}` : "Switched off"), h("div", { class: "small" }, `In ${N.lang}, by ${model || "no model yet: download one under AI models"}`)), btn("Change", newsSheet)),
+    return [h("h2", {}, "Morning news"), h("div", { class: "list" }, h("div", { class: "row" }, h("div", { class: "fill" }, h("b", {}, N.on ? `Every morning at ${N.at}` : "Switched off"), h("div", { class: "small" }, `In ${N.lang}, by ${model || "no model yet: download one under AI models"}` + (N.voice.on ? `. Voice message in ${N.voice.speak}` : ""))), btn("Change", newsSheet)),
       N.topics.map((t) => h("div", { class: "row" }, h("div", { class: "fill" }, h("b", {}, t.title), h("div", { class: "small" }, t.on ? t.feeds.map((f) => f.name).join(", ") : "off")), btn("Change", () => topicSheet(t)))), h("div", { class: "row" }, btn("+ Add a topic", addTopic)),
-      r && r.bad ? h("div", { class: "row small bad" }, r.bad) : null,
-      h("div", { class: "row" }, h("span", { class: "fill small", role: "status" }, N.now ? N.now + "…" : r ? `Last one made ${r.at}` + (r.took ? `, in ${left(r.took)}` : "") : "None made yet."), h("div", { class: "btns" }, r && r.took ? btn("Read it", () => page("", "news")) : null, btn(N.now ? "Busy…" : "Make one now", () => change("news-now", "", {}, shut), "", !!N.now))))];
+      r && r.bad ? h("div", { class: "row small bad" }, r.bad) : null, r && r.voice && (r.voice.bad || r.voice.note) ? h("div", { class: "row small warn" }, r.voice.bad || r.voice.note) : null,
+      N.voice.getting ? h("div", { class: "row small" }, gettingVoice(N.voice)) : N.voice.on && N.voice.bad ? h("div", { class: "row small bad" }, N.voice.bad) : null,
+      h("div", { class: "row" }, h("span", { class: "fill small", role: "status" }, N.now ? N.now + "…" : r ? `Last one made ${r.at}` + (r.took ? `, in ${left(r.took)}` : "") : "None made yet."), h("div", { class: "btns" }, r && r.took ? btn("Read it", () => page("", "news")) : null, r && r.voice && r.voice.secs && !N.now ? btn("🔊 Listen", () => listen("The news", "")) : null, btn(N.now ? "Busy…" : "Make one now", () => change("news-now", "", {}, shut), "", !!N.now))))];
   },
 };
 function newsSheet() {
@@ -159,7 +160,23 @@ function newsSheet() {
   at.addEventListener("change", () => at.value && set({ at: at.value }));
   sheet(h("h3", {}, "Morning news"), sw(N.on, "Make it every morning", (on) => set({ on })), h("label", { class: "field" }, h("span", { class: "small" }, "When"), at), pickOne("Language", N.lang, N.langs.map((x) => [x, x]), (lang) => set({ lang })),
     pickOne("AI model", N.model, [["", "The best one that's here" + (N.best ? ` (${N.best})` : "")], ...N.models.map((x) => [x, x])], (model) => set({ model })),
-    h("p", { class: "small" }, "It's made half an hour early. Which bot brings it is chosen under Telegram bots; without a bot it's only here."), h("div", { class: "btns" }, btn("Close", shut)));
+    voicePart(N), h("p", { class: "small" }, "It's made half an hour early. Which bot brings it is chosen under Telegram bots; without a bot it's only here."), h("div", { class: "btns" }, btn("Close", shut)));
+}
+const gettingVoice = (V) => `Getting the voice. ${V.getting.text}` + (V.getting.got ? `: ${Math.round(V.getting.got / 1e6)} of ${Math.round(V.getting.total / 1e6)} MB` : "…");
+function listen(title, which) {
+  sheet(h("h3", {}, "🔊 " + title), h("audio", { controls: "", preload: "auto", src: "/api/voice?a=" + which + "&t=" + Date.now() }), h("p", { class: "small" }, "No sound? An older iPhone or Mac can't play this kind of file here. In Telegram it works."), h("div", { class: "btns" }, btn("Close", shut)));
+}
+function voicePart(N) {
+  const V = N.voice, set = (o) => change("news-voice", "", o, () => keep(newsSheet)), L = V.langs.find((x) => x.lang === V.speak), other = N.topics.some((t) => t.on && (t.lang || N.lang) !== V.speak);
+  return [h("h2", {}, "Voice message"),
+    sw(V.on, "Also as a voice message", (on) => (on && V.mb ? sure("Voice message", [`This downloads about ${V.mb} MB: a program that reads out loud, and a voice. It runs on this computer, without internet.`, `The voice comes from ${V.speak === "English" ? "Kokoro" : "Piper"} (licence: ${L.licence}).`], "Download", () => set({ on })) : set({ on }))),
+    pickOne("Spoken language", V.speak, V.langs.map((x) => [x.lang, x.lang + (x.here ? "" : ` (${x.mb} MB to download)`)]), (speak) => set({ speak })),
+    V.speak === "English" ? pickOne("English voice", V.who, V.english, (who) => set({ who })) : null,
+    V.getting ? h("p", { class: "small" }, gettingVoice(V)) : V.on && V.bad ? h("p", { class: "small bad" }, V.bad) : null,
+    other ? h("p", { class: "small" }, `Some of your text isn't in ${V.speak}. For the voice the AI translates it. A small AI makes mistakes in that, also in numbers and places: believe the text, not the voice. It's best when both are in the same language.`) : null,
+    h("p", { class: "small" }, "The text always comes first, and also when the voice fails. " + V.credit),
+    h("div", { class: "btns" }, V.ready ? btn("Let me hear it", (e) => { e.target.disabled = true; e.target.textContent = "One moment…"; change("news-voice-try", "", null, (r) => (r.ok ? listen(V.speak, "sample") : newsSheet())); }) : null,
+      V.here ? btn("Remove the voice", () => sure("Remove the voice?", "The news stays, as text. You can download the voice again any time.", "Remove", () => change("news-voice-remove", "", null, shut), "danger")) : null)];
 }
 function addTopic() {
   sheet(h("h3", {}, "Add a topic"), D.news.ready.map((t) => h("button", { class: "row hit", onclick: () => change("news-topic", t.id, { ...t, on: true }, (r) => r.ok && jump("news")) }, h("span", { class: "fill" }, h("b", {}, t.title), h("span", { class: "small line" }, t.feeds.map((f) => f.name).join(", "))), "+")),

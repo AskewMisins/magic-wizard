@@ -105,6 +105,14 @@ def tell(text: str, buttons: list | None = None, kind: str = "", bot: str = ""):
         flush()
 
 
+def upload(method: str, n: str, field: str, name: str, ctype: str, data: bytes, **more):
+    """A picture or a sound goes to the owner as a file, straight from this computer."""
+    edge = "x" + os.urandom(12).hex()
+    body = b"".join(f'--{edge}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in {"chat_id": OWNER, **more}.items())
+    body += f'--{edge}\r\nContent-Disposition: form-data; name="{field}"; filename="{name}"\r\nContent-Type: {ctype}\r\n\r\n'.encode() + data + f"\r\n--{edge}--\r\n".encode()
+    urllib.request.urlopen(urllib.request.Request(base(bots.token(n)) + method, data=body, headers={"Content-Type": f"multipart/form-data; boundary={edge}"}), timeout=60).close()
+
+
 def flush():
     with SENDING:
         for x in list(OUTBOX):
@@ -477,14 +485,10 @@ def cams_text() -> tuple:
 
 
 def snap(cam: str, n: str):
-    """A picture goes to Telegram as a file, straight from this computer."""
     try:
         if not re.fullmatch(r"[A-Za-z0-9_-]+", cam):
             raise ValueError
-        pic, edge = frigate(f"{cam}/latest.jpg?h=720"), "x" + os.urandom(12).hex()
-        body = b"".join(f'--{edge}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in (("chat_id", OWNER), ("caption", f"{cam.replace('_', ' ')}, {datetime.now():%H:%M}")))
-        body += f'--{edge}\r\nContent-Disposition: form-data; name="photo"; filename="camera.jpg"\r\nContent-Type: image/jpeg\r\n\r\n'.encode() + pic + f"\r\n--{edge}--\r\n".encode()
-        urllib.request.urlopen(urllib.request.Request(base(bots.token(n)) + "sendPhoto", data=body, headers={"Content-Type": f"multipart/form-data; boundary={edge}"}), timeout=40).close()
+        upload("sendPhoto", n, "photo", "camera.jpg", "image/jpeg", frigate(f"{cam}/latest.jpg?h=720"), caption=f"{cam.replace('_', ' ')}, {datetime.now():%H:%M}")
     except (OSError, ValueError, StopIteration):
         tell("📷 That camera doesn't give a picture right now.", bot=n)
 

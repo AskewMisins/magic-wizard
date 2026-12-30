@@ -4,7 +4,8 @@
   "category": "tools", "order": 92, "site": "https://en.wikipedia.org/wiki/RSS", "kind": "host", "ram_mb": 5, "disk_gb": 0.1, "needs": ["ai", "watch"],
   "settings": [
     {"key": "NEWS_AT", "label": "When", "type": "text", "default": "07:00", "pattern": "([01]\\d|2[0-3]):[0-5]\\d", "pattern_help": "Morning news: the time looks like 07:00.", "help": "The topics, the stations and everything else are on the dashboard, under Morning news."},
-    {"key": "NEWS_LANG", "label": "Language of the summary", "type": "choice", "default": "English", "choices": [["English", "English"], ["Danish", "Danish"], ["Dutch", "Dutch"], ["Finnish", "Finnish"], ["French", "French"], ["German", "German"], ["Italian", "Italian"], ["Norwegian", "Norwegian"], ["Polish", "Polish"], ["Portuguese", "Portuguese"], ["Spanish", "Spanish"], ["Swedish", "Swedish"]], "help": "Small models are best at English. In other languages they make more mistakes."}
+    {"key": "NEWS_LANG", "label": "Language of the summary", "type": "choice", "default": "English", "choices": [["English", "English"], ["Danish", "Danish"], ["Dutch", "Dutch"], ["Finnish", "Finnish"], ["French", "French"], ["German", "German"], ["Italian", "Italian"], ["Norwegian", "Norwegian"], ["Polish", "Polish"], ["Portuguese", "Portuguese"], ["Spanish", "Spanish"], ["Swedish", "Swedish"]], "help": "Small models are best at English. In other languages they make more mistakes."},
+    {"key": "NEWS_VOICE", "label": "Also as a voice message", "type": "bool", "default": false, "help": "A voice reads the news out loud, in English; ten other languages are on the dashboard. It's made on this computer. It downloads about 500 MB, and needs a Telegram bot, or you listen on the dashboard."}
   ],
   "self": {"note": "Any app for RSS feeds shows the same headlines, without the summary."},
   "backup": {"paths": ["{work}/watch/news.json"]}

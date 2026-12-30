@@ -16,6 +16,7 @@ import socket
 import threading
 import time
 import traceback
+import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
@@ -24,6 +25,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 import models
+import voice
 
 try:
     import news_more as more                       # an add-on's own stations, topics and wording
@@ -32,7 +34,7 @@ except ModuleNotFoundError:
 
 W = None
 HERE = Path(__file__).resolve().parent
-FILE, REPORTS = HERE / "news.json", HERE / "news"
+FILE, REPORTS, SOUND, SAMPLE = HERE / "news.json", HERE / "news", HERE / "news/voice.ogg", HERE / "news/sample.ogg"
 LOCK, BUSY = threading.RLock(), threading.Lock()
 MAX_TOPICS, MAX_FEEDS, MAX_WORDS, MAX_BYTES = 8, 12, 80, 5_000_000
 PER_TOPIC, MAX_AGE = 12, 30                        # headlines the AI gets per topic, and how old they may be, in hours
@@ -91,7 +93,7 @@ class Oops(Exception):
 def load() -> dict:
     d = W.load(FILE, {})
     d = d if isinstance(d, dict) else {}
-    return {"on": True, "at": "07:00", "lang": "English", "model": "", "topics": json.loads(json.dumps(more.READY if more else READY)), **d}
+    return {"on": True, "at": "07:00", "lang": "English", "model": "", "voice": False, "speak": "English", "who": "af_heart", "topics": json.loads(json.dumps(more.READY if more else READY)), **d}
 
 
 def save(d: dict):
@@ -259,17 +261,22 @@ def gather(t: dict) -> list[tuple]:
     return sorted(out, key=lambda x: x[0], reverse=True)[:PER_TOPIC]
 
 
-def summarise(t: dict, got: list, model: str, lang: str) -> str:
-    name = re.sub(r"^\W+", "", t["title"])
-    lines = "\n".join(f"[{i}] {title}" + (f" — {d}" if d else "") for i, (_, title, d, _l) in enumerate(got, 1))
-    own = more.prompt(t["kind"], name, lang, lines) if more else ""
+def ask_ai(model: str, prompt: str, most: int) -> str:
+    """Text in, text out. The AI has no tools and no rights."""
     thinks = next((x["thinks"] for x in models.have() or [] if x["name"] == model), False)
-    body = {"model": model, "stream": False, "keep_alive": "2m", "prompt": own or PROMPT.format(topic=name, lang=lang, extra="", items=lines), "options": {"temperature": .2, "num_predict": 2500 if thinks else 500}}
+    body = {"model": model, "stream": False, "keep_alive": "2m", "prompt": prompt, "options": {"temperature": .2, "num_predict": 2000 + most if thinks else most}}
     if thinks and not model.startswith("gpt-oss"):
         body["think"] = False                          # a summary doesn't get better from it, only slower
     with models.ask("/api/generate", body, wait=1800) as r:
         text = json.loads(r.read())["response"]
-    text = re.sub(r"<think>.*?</think>", "", text, flags=re.S)
+    return re.sub(r"<think>.*?</think>", "", text, flags=re.S)
+
+
+def summarise(t: dict, got: list, model: str, lang: str) -> str:
+    name = re.sub(r"^\W+", "", t["title"])
+    lines = "\n".join(f"[{i}] {title}" + (f" — {d}" if d else "") for i, (_, title, d, _l) in enumerate(got, 1))
+    own = more.prompt(t["kind"], name, lang, lines) if more else ""
+    text = ask_ai(model, own or PROMPT.format(topic=name, lang=lang, extra="", items=lines), 500)
     out = []
     for x in text.splitlines():
         if not re.match(r"\s*(?:[•*-]|\d+[.)]|\[\d+\])\s*\S", x):
@@ -294,10 +301,10 @@ def linked(text: str, got: list, form: str) -> str:
 
 
 def make() -> dict:
-    """One report: {at, parts (for Telegram), text (for the page), model, took, bad}"""
+    """One report: {at, parts (for Telegram), text (for the page), model, took, bad, say (for the voice)}"""
     d, t0 = load(), time.time()
     model = d["model"] if d["model"] in [x["name"] for x in models.have(True) or []] else models.best()
-    r = {"at": t0, "day": f"{datetime.now():%F}", "model": model, "parts": [], "text": "", "bad": ""}
+    r = {"at": t0, "day": f"{datetime.now():%F}", "model": model, "parts": [], "text": "", "bad": "", "say": []}
     if not model:
         return {**r, "bad": "There's no AI model to make the news with. Download one under AI models." if models.have() is not None else "The local AI isn't running, so there's no news."}
     title = f"{datetime.now():%A %d %B}"
@@ -321,6 +328,7 @@ def make() -> dict:
         if not text:                                   # then at least the headlines
             text = "\n".join(f"• {x[1]} [{i}]" for i, x in enumerate(got[:5], 1))
             plain.append(t["title"])
+        r["say"].append({"title": t["title"], "lang": "" if t["title"] in plain else t["lang"] or d["lang"], "text": text})
         parts.append(f"\n<b>{name}</b>\n" + linked(text, got, '<a href="{url}">{name}</a>'))
         page += [f"## {t['title']}", linked(text, got, "[{name}]({url})").replace("• ", "- ")]
     took = round(time.time() - t0)
@@ -351,6 +359,45 @@ def send(r: dict, bot: str = ""):
         W.tell(x, kind="news", bot=bot)
 
 
+def send_voice(r: dict, bot: str = ""):
+    """After the text, and never in its way: when this goes wrong the news has arrived already."""
+    def go():
+        for n in [bot] if bot else W.bots.which("news"):
+            for wait in (0, 20, 90):
+                time.sleep(wait)
+                try:
+                    W.upload("sendVoice", n, "voice", "news.ogg", "audio/ogg", SOUND.read_bytes(), duration=r["voice"]["secs"])
+                    break
+                except urllib.error.HTTPError as e:
+                    if e.code not in (429, 500, 502, 503, 504):
+                        r["voice"]["note"] = "Telegram didn't take the voice message. In Telegram, look at Settings, Privacy and security, Voice messages."
+                        W.save()
+                        break
+                except (OSError, ValueError) as e:
+                    print("voice: not sent yet,", type(e).__name__, flush=True)
+    if W.OWNER and (r.get("voice") or {}).get("secs") and SOUND.is_file():
+        threading.Thread(target=go, daemon=True).start()
+
+
+def read_out(r: dict, say: list, bot: str = ""):
+    """The text is ready, and may be sent while this is still busy. Whoever comes last sends the voice."""
+    d = load()
+    if not d["voice"] or r["bad"]:
+        return
+    NOW.update(text="Making the voice message")
+    try:
+        v = voice.make(say, d, SOUND, lambda prompt: ask_ai(r["model"], prompt, 900))
+    except Exception:
+        traceback.print_exc()
+        v = {"secs": 0, "bad": "The voice didn't work this time, so this one is text only."}
+    with LOCK:
+        r["voice"] = v
+        late = r["sent"]
+        W.save()
+    if late:
+        send_voice(r, bot)
+
+
 def run(send_it: bool = False, bot: str = "", day: str = "") -> bool:
     """In the background. The last report stays on the dashboard. day: the morning it's for; it's sent when it's time."""
     if not BUSY.acquire(blocking=False):
@@ -360,10 +407,12 @@ def run(send_it: bool = False, bot: str = "", day: str = "") -> bool:
     def go():
         try:
             r = make()
-            W.STATE["news"] = {**r, "sent": bool(send_it), "for": day}
+            say = r.pop("say", [])
+            r = W.STATE["news"] = {**r, "sent": bool(send_it), "for": day}
             W.save()
             if send_it:
                 send(r, bot)
+            read_out(r, say, bot)
         except Exception:
             traceback.print_exc()
             W.STATE["news"] = {"at": time.time(), "day": f"{datetime.now():%F}", "parts": [], "text": "", "bad": "Something went wrong while making the news. Details are in: journalctl -u homelab-watch", "sent": True}
@@ -379,20 +428,21 @@ def tick():
     d = load()
     if not d["on"] or "ai" in W.STATE.get("off", {}) or not any(t["on"] for t in d["topics"]):
         return
+    voice.tick(d)
     n = datetime.now()
     hh, mm = map(int, d["at"].split(":"))
     due = n.replace(hour=hh, minute=mm, second=0, microsecond=0)
     if n > due + timedelta(hours=3):                 # just before midnight it can be about tomorrow's
         due += timedelta(days=1)
     day, r = f"{due:%F}", W.STATE.get("news") or {}
-    if NOW:
-        return
-    if r.get("for") == day:
+    if r.get("for") == day:                          # also while the voice is still being made: the text doesn't wait for it
         if n >= due and not r.get("sent"):
-            r["sent"] = True
-            W.save()
+            with LOCK:
+                r["sent"] = True
+                W.save()
             send(r)
-    elif n >= due - timedelta(minutes=30):
+            send_voice(r)
+    elif not NOW and n >= due - timedelta(minutes=30):
         t = W.STATE.get("news_try") or {}
         tries = t.get("n", 0) if t.get("day") == day else 0
         if tries < 2:                                # once more when this program was restarted in the middle of it
@@ -404,7 +454,8 @@ def answer(n: str):
     """/news in Telegram: the last report, or a new one when there's none of today."""
     r = W.STATE.get("news") or {}
     if r.get("day") == f"{datetime.now():%F}" and r.get("parts"):
-        return send(r, n)
+        send(r, n)
+        return send_voice(r, n)
     if run(True, n):
         return W.tell("📰 One moment, I'm reading the news. That takes a few minutes.", bot=n)
     W.tell("📰 It's being made right now.", bot=n)
@@ -414,7 +465,7 @@ def answer(n: str):
 def public() -> dict:
     d, r = load(), W.STATE.get("news") or {}
     return {**d, "langs": LANGS, "stations": stations(), "now": NOW.get("text", ""), "found": dict(FOUND) or None, "ready": [t for t in (more.READY if more else READY) if t["id"] not in [x["id"] for x in d["topics"]]],
-            "last": {k: r.get(k) for k in ("at", "bad", "model", "took")} if r else None, "models": [x["name"] for x in models.have() or []], "best": models.best()}
+            "last": {k: r.get(k) for k in ("at", "bad", "model", "took", "voice")} if r else None, "voice": voice.public(d), "models": [x["name"] for x in models.have() or []], "best": models.best()}
 
 
 def act(action: str, target: str, data) -> tuple[bool, str] | None:
@@ -428,6 +479,15 @@ def act(action: str, target: str, data) -> tuple[bool, str] | None:
             return (True, "I'm reading the news. It takes a few minutes, and shows up here.") if run(bool(data.get("send"))) else (False, "It's being made right now.")
         if action == "news-find":
             return find(target)
+        if action == "news-voice-remove":
+            with LOCK:
+                save({**load(), "voice": False})
+            voice.remove()
+            return True, "Removed."
+        if action == "news-voice-try":
+            if not voice.ready(load()):
+                raise Oops("The voice isn't here yet.")
+            return (True, "Listen.") if voice.sample(load(), SAMPLE) else (False, "The voice doesn't work right now. Details are in: journalctl -u homelab-watch")
         with LOCK:
             d = load()
             if action == "news-set":
@@ -435,6 +495,13 @@ def act(action: str, target: str, data) -> tuple[bool, str] | None:
                 if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", str(at)):
                     raise Oops("The time looks like 07:00.")
                 d.update(at=at, lang=lang if lang in LANGS else d["lang"], model=str(model)[:200], on=bool(data.get("on", d["on"])))
+            elif action == "news-voice":
+                speak, who = data.get("speak", d["speak"]), data.get("who", d["who"])
+                if speak not in voice.offered() or who not in voice.ENGLISH:
+                    raise Oops("There's no voice for that.")
+                d.update(voice=bool(data.get("on", d["voice"])), speak=speak, who=who)
+                save(d)
+                return voice.get(d) if d["voice"] else (True, "Saved.")
             elif action == "news-topic":
                 new = topic({**next((t for t in d["topics"] if t["id"] == target), {"id": target}), **data})
                 if new["id"] in [t["id"] for t in d["topics"]]:
@@ -456,4 +523,4 @@ def act(action: str, target: str, data) -> tuple[bool, str] | None:
 
 def start(watch):
     global W
-    W = watch
+    W = voice.W = watch

@@ -122,7 +122,7 @@ def everything() -> dict:
         here = {a["id"] for a in m["apps"]}
         mine = {c for a in m["apps"] for c in a["containers"]}
         day = time.time() - 86400
-        data = {"at": time.time(), "host": m.get("host"), "apps": apps, "others": [{"name": n, "status": c["status"], "state": W.part_state(c)} for n, c in sorted((cs or {}).items()) if n not in mine],
+        data = {"at": time.time(), "host": m.get("host"), "apps": apps, "others": [{"name": n, "status": c["status"], "state": W.part_state(c)} for n, c in sorted((cs or {}).items()) if n not in mine and not n.startswith("homelab-voice")],
                 "docker": cs is not None, "more": [x for x in m.get("catalog") or [] if x["id"] not in here], "settings": {x["id"]: x["settings"] for x in m.get("catalog") or [] if x["id"] in here},
                 "folders": [{"id": k, **f} for k, f in m["folders"].items()], "drives": W.drives(), "tailscale": W.tailscale_up(), "alerts": list(W.STATE["alerts"].values()), "log": [x for x in W.STATE["log"] if x["at"] > day][-15:][::-1],
                 "backup": W.backup() if any(a["id"] == "backup" for a in m["apps"]) else None, "stuck": W.stuck(), "drops": [x for x in W.drops() if x.get("kind") == "sorted"][-6:][::-1], "virus": W.STATE.get("virus"),
@@ -240,6 +240,19 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def sound(self, f: Path):
+        """In pieces when it's asked for: an iPhone doesn't play it otherwise."""
+        if not f.is_file():
+            return self.send(404, {"error": "There's no voice message yet."})
+        data = f.read_bytes()
+        m = re.fullmatch(r"bytes=(\d+)-(\d*)", self.headers.get("Range") or "")
+        if not m:
+            return self.send(200, data, "audio/ogg", {"Accept-Ranges": "bytes"})
+        a, b = int(m[1]), min(int(m[2] or len(data)), len(data) - 1)
+        if a > b:
+            return self.send(416, b"", "audio/ogg", {"Content-Range": f"bytes */{len(data)}"})
+        return self.send(206, data[a:b + 1], "audio/ogg", {"Accept-Ranges": "bytes", "Content-Range": f"bytes {a}-{b}/{len(data)}"})
+
     def who(self) -> str:
         """'full' = logged in, 'look' = the owner's own device over Tailscale, '' = nobody"""
         m = re.search(r"(?:^|;\s*)home=([^;]+)", self.headers.get("Cookie") or "")
@@ -274,6 +287,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(200, {"text": help_page(ask.get("a", [""])[0])})
                 if path == "/api/news":
                     return self.send(200, {"text": (W.STATE.get("news") or {}).get("text") or "There's no news yet."})
+                if path == "/api/voice" and W.news:
+                    return self.sound(W.news.SAMPLE if ask.get("a") == ["sample"] else W.news.SOUND)
                 if path == "/api/notes" and ask.get("a") == ["wizard"]:
                     return self.send(200, {"text": W.STATE.get("wizard", {}).get("notes") or "Nothing was written about it."})
                 if path == "/api/notes":

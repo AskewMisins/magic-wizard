@@ -20,7 +20,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 SRC = ROOT / "modules/watch/src"
-PARTS = ("watch", "bots", "dash", "newer", "updates", "wishes", "extra", "control", "models", "fits", "news", "news_more")
+PARTS = ("watch", "bots", "dash", "newer", "updates", "wishes", "extra", "control", "models", "fits", "news", "news_more", "voice", "voice_list")
 
 
 class Ollama(BaseHTTPRequestHandler):
@@ -71,7 +71,7 @@ class Control(unittest.TestCase):
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
         os.environ["WATCH_OLLAMA"] = f"http://127.0.0.1:{self.srv.server_address[1]}"
         d = self.d = Path(tempfile.mkdtemp())
-        for f in [*SRC.glob("*.py"), ROOT / "modules/news/src/news.py"]:
+        for f in [*SRC.glob("*.py"), *(ROOT / "modules/news/src").glob("*.py")]:
             shutil.copy(f, d)
         app = lambda i, **k: {"id": i, "title": i.title(), "url": "", "kind": "docker", "containers": [i], "stack": str(d), "tagline": "", "category": "tools", "local": "", "health": "", "updates": "auto", "gpu": "cpu", **k}      # noqa: E731
         (d / "m.json").write_text(json.dumps({"apps": [app("ai", gpu="nvidia", ram_mb=3500), app("jellyfin", ram_mb=1500, gpu="nvidia", gpu_mb=700), app("immich", updates="ask", updates_why="your photos", ram_mb=3000), app("news", containers=[], kind="service")],
@@ -230,6 +230,176 @@ class Control(unittest.TestCase):
             n.save({**n.load(), "on": False})
             at(5, 7, 0)
             self.assertEqual(len(made), 2)
+
+    # ── the news as a voice message ──
+    def voice_here(self, *langs):
+        """As if the programs and these voices were downloaded."""
+        v = self.w.news.voice
+        (v.DIR / "programs").mkdir(parents=True, exist_ok=True)
+        (v.DIR / "programs/.ready").write_text(v.mark())
+        (v.DIR / "voices").mkdir(exist_ok=True)
+        for f in [f for x in langs for f in v.files(x)]:
+            with open(v.DIR / "voices" / f[0], "wb") as o:
+                o.truncate(f[2])
+
+    def test_voice_list(self):
+        """Every download is fixed to one version and one fingerprint, and comes from its maker. No Danish: that voice has no clear licence."""
+        v = self.w.news.voice
+        self.assertEqual(set(v.offered()) | {"Danish"}, set(self.w.news.LANGS))
+        self.assertEqual(v.offered()[0], "English")
+        for lang in v.offered():
+            for name, url, size, sha in v.files(lang):
+                self.assertRegex(sha, r"^[0-9a-f]{64}$")
+                self.assertRegex(url, r"^https://(huggingface\.co/rhasspy/piper-voices/resolve/[0-9a-f]{40}/|github\.com/thewh1teagle/kokoro-onnx/releases/download/)")
+                self.assertGreater(size, 1000)
+            self.assertTrue(all(v.WORDS[lang][:2]) and v.COMMON[lang] and v.TRANSLATE[lang])
+            self.assertEqual(len(v.WORDS[lang][2].split(", ")), 1 if lang == "English" else len(v.READY))
+        for line in v.PROGRAMS.strip().splitlines():
+            self.assertRegex(line, r"^[a-z0-9-]+==[\w.]+( --hash=sha256:[0-9a-f]{64})+$")
+        self.assertEqual([t["title"].split(" ", 1)[1] for t in self.w.news.READY], v.READY)
+
+    def test_voice_off(self):
+        """Off from the start, and then nothing is downloaded or run."""
+        n = self.w.news
+        with mock.patch.object(n.voice, "docker", side_effect=AssertionError), mock.patch.object(n.voice, "_fetch", side_effect=AssertionError):
+            p = n.public()["voice"]
+            self.assertEqual((p["on"], p["speak"], p["here"], p["ready"]), (False, "English", False, False))
+            n.tick()
+            self.assertTrue(self.act("news-voice", "", {"speak": "German"})[0])
+            r = {"bad": "", "sent": True, "model": "x"}
+            n.read_out(r, [])
+            self.assertNotIn("voice", r)
+        for bad in ({"speak": "Danish"}, {"speak": "Klingon"}, {"who": "../x"}):
+            self.assertFalse(self.act("news-voice", "", bad)[0], bad)
+        self.assertFalse(self.act("news-voice-try", "", None)[0])
+
+    def test_voice_download(self):
+        n, v = self.w.news, self.w.news.voice
+        data = {u: name.encode() * 50 for name, u, *_ in v.files("English")}
+        real = v.KOKORO_FILES
+        v.KOKORO_FILES = [(a, u, len(data[u]), __import__("hashlib").sha256(data[u]).hexdigest()) for a, u, *_ in real]
+        serve = lambda req, timeout=0: __import__("io").BytesIO(data[req.full_url])                 # noqa: E731
+        boxes = []
+        v.docker = lambda *a, **k: (boxes.append(a), (0, b"", ""))[1]
+        with mock.patch.object(v.urllib.request, "urlopen", serve):
+            ok, text = self.act("news-voice", "", {"on": True})
+            self.assertTrue(ok and "MB" in text, text)
+            self.until(lambda: not v.GETTING and not v.LOCK.locked())
+            self.assertTrue(v.ready(n.load()))
+            self.assertIn("--require-hashes", boxes[0])
+            self.assertEqual(self.act("news-voice", "", {"on": True})[1], "Saved.")
+            # a file that isn't what it should be never stays, and the reason is on the page
+            for f in (v.DIR / "voices").iterdir():
+                f.unlink()
+            data = {u: b"evil" + x[4:] for u, x in data.items()}
+            self.act("news-voice", "", {"on": True})
+            self.until(lambda: not v.GETTING and not v.LOCK.locked())
+            self.assertEqual(list((v.DIR / "voices").iterdir()), [])
+            self.assertIn("threw it away", v.public(n.load())["bad"])
+            before = len(boxes)
+            v.tick(n.load())                                                                          # not every minute again
+            self.assertFalse(v.GETTING)
+            self.assertEqual(len(boxes), before)
+        with mock.patch.object(v.shutil, "disk_usage", return_value=mock.Mock(free=1e9)):
+            self.assertIn("too little room", self.act("news-voice", "", {"on": True})[1])
+        self.assertTrue(self.act("news-voice-remove", "", None)[0])
+        self.assertFalse(v.DIR.exists() or n.load()["voice"])
+
+    def test_voice_message(self):
+        """The text goes first; the voice is one language, in a box without internet; when it fails the text has arrived."""
+        w, n, v = self.w, self.w.news, self.w.news.voice
+        self.voice_here("English")
+        d = {**n.load(), "voice": True, "lang": "Norwegian"}
+        d["topics"] = [{**d["topics"][0], "title": "🌍 World", "lang": "English"}, {**d["topics"][1], "title": "💻 Tech & AI"}, {**d["topics"][2], "title": "🔬 Science"}]
+        n.save(d)
+        asked, boxes, sent = [], [], []
+        n.gather = lambda t: [(datetime.now(timezone.utc), "A headline", "", "https://www.example.com/1")]
+        questions = []
+        n.ask_ai = lambda model, prompt, most: (questions.append(prompt), "1. The new chip is faster than the old one, says the maker\n2. 이 칩은 the best" if "brikken" in prompt else "Skogen er i ferd med å vokse igjen, og det er bra for alle")[1]
+
+        def summarise(t, got, model, lang):
+            asked.append((t["title"], lang))
+            return "• The storm is on its way to the coast, see https://x.example **now** [1]" if t["title"] == "🌍 World" else "• Den nye brikken er raskere enn den gamle, og det er bra for alle [1]" if t["title"] == "💻 Tech & AI" else "• Skogen er i ferd med å vokse igjen, og det er bra for alle [1]"
+        n.summarise = summarise
+        v.docker = lambda *a, data=None, **k: (boxes.append((a, json.loads(data)["lines"])), (0, b"OggS-sound", "x\nseconds 42\n"))[1]
+        w.OWNER, w.bots.which = 1, lambda kind: ["main"] if kind == "news" else []
+        w.upload = lambda method, bot, field, name, ctype, data, **k: sent.append((method, bot, data, k, len(self.told)))
+        n.run(True)
+        self.until(lambda: sent)
+        self.assertEqual(asked, [("🌍 World", "English"), ("💻 Tech & AI", "Norwegian"), ("🔬 Science", "Norwegian")])
+        self.assertEqual(questions, [n.voice.TRANSLATE["English"] + "\n\n" + x for x in ("Den nye brikken er raskere enn den gamle, og det er bra for alle.", "Skogen er i ferd med å vokse igjen, og det er bra for alle.")])
+        self.assertEqual(sent, [("sendVoice", "main", b"OggS-sound", {"duration": 42}, 1)])                  # one text was there already
+        box, lines = boxes[0]
+        self.assertEqual([box[box.index(x) + 1] for x in ("--network", "--tmpfs")], ["none", "/tmp:size=100m,exec"])           # without exec the English voice can't start
+        self.assertIn("--read-only", box)
+        self.assertEqual([x[1] for x in lines], ["Here is the news.", "World.", "The storm is on its way to the coast, see now.", "Tech & AI.", "The new chip is faster than the old one, says the maker.", "That was the news."])
+        self.assertEqual({x[0] for x in lines}, {"kokoro:af_heart"})
+        r = n.public()["last"]["voice"]
+        self.assertIn("Not read out: 🔬 Science", r["note"])                                             # the AI wrote Norwegian anyway: never in an English voice
+        n.answer("main")
+        self.until(lambda: len(sent) == 2)
+        # it breaks: the text comes, the reason is on the dashboard
+        v.docker = lambda *a, **k: (137, b"", "Killed")
+        n.run(True)
+        self.until(lambda: not n.NOW and not n.BUSY.locked())
+        self.assertEqual((len(self.told), len(sent)), (3, 2))
+        self.assertIn("text only", n.public()["last"]["voice"]["bad"])
+
+    def test_voice_headlines(self):
+        """The AI made nothing of it: then the headlines are read out, when they're in the spoken language."""
+        v, said = self.w.news.voice, []
+        self.voice_here("English", "German")
+        v.speak = lambda lines, to: (said.append([x[1] for x in lines]), 9)[1]
+        t = lambda text, lang="": {"title": "🌍 World", "lang": lang, "text": text}             # noqa: E731
+        d = {**self.w.news.load(), "voice": True}
+        nothing = lambda question: ""                                                                      # noqa: E731
+        self.assertEqual(v.make([t("• Storm on its way to the coast [1]\n• The year in science [2]")], d, None, nothing)["secs"], 9)
+        self.assertEqual(said.pop()[2:4], ["Storm on its way to the coast.", "The year in science."])
+        r = v.make([t("• Der Sturm ist auf dem Weg zu der Küste [1]")], d, None, nothing)
+        self.assertEqual((r["secs"], said), (0, []))
+        self.assertIn("couldn't put it into English", r["bad"])
+        v.make([t("• Der Sturm ist auf dem Weg zu der Küste [1]")], {**d, "speak": "German"}, None, nothing)
+        self.assertEqual(said.pop()[2], "Der Sturm ist auf dem Weg zu der Küste.")
+
+    def test_voice_is_late(self):
+        """The voice is still being made when it's time: the text goes on time, the voice when it's ready."""
+        w, n, v = self.w, self.w.news, self.w.news.voice
+        self.voice_here("English")
+        n.save({**n.load(), "voice": True})
+        go, sent = threading.Event(), []
+        n.make = lambda: {"at": 1, "day": "x", "model": "m", "parts": ["the news"], "text": "x", "bad": "", "say": []}
+        v.make = lambda *a: (go.wait(5), n.SOUND.parent.mkdir(exist_ok=True), n.SOUND.write_bytes(b"OggS"), {"secs": 5, "bad": ""})[-1]
+        n.send_voice = lambda r, bot="": sent.append(r["voice"]["secs"]) if (r.get("voice") or {}).get("secs") else None
+        clock = [datetime(2026, 3, 2, 6, 30)]
+
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return clock[0]
+        with mock.patch.object(n, "datetime", Clock):
+            n.tick()
+            self.until(lambda: (w.STATE.get("news") or {}).get("for"))
+            clock[0] = datetime(2026, 3, 2, 7, 0)
+            n.tick()
+            self.assertEqual((self.told, sent), (["the news"], []))
+            go.set()
+            self.until(lambda: sent)
+            n.tick()
+            self.assertEqual((len(self.told), sent), (1, [5]))
+
+    def test_voice_language(self):
+        """Every language is told apart from the others, and its own names are used."""
+        v = self.w.news.voice
+        for lang in v.offered():
+            words = v.COMMON[lang].split()
+            self.assertTrue(v.written_in([" ".join(words)], lang), lang)
+            d = {"speak": lang, "who": "bf_emma"}
+            said = [x[1] for x in v.script([("🌍 World", ["x"])], d)]
+            self.assertEqual((said[0], said[1], said[-1]), (v.WORDS[lang][0], "World." if lang == "English" else v.WORDS[lang][2].split(", ")[0] + ".", v.WORDS[lang][1]))
+        self.assertFalse(v.written_in(["Regjeringen sier at det er en god dag for alle"], "English"))
+        self.assertFalse(v.written_in(["Regeringen siger, at det blev en god dag for alle efter mødet"], "Norwegian"))        # Danish
+        self.assertFalse(v.written_in(["The government says it is a good day for all of us"], "Norwegian"))
+        self.assertEqual(v.clean("• **Oil** up 3% – again [1][2] https://x.y/z"), "Oil up 3%, again.")
 
     # ── off and on, and what updates by itself ──
     def test_off_and_on(self):

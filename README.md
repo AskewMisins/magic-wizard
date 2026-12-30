@@ -208,6 +208,17 @@ With only 4 GB of memory and no graphics card there may be no room for any model
 
 **What to expect:** a small model at home is not ChatGPT or Claude. It's fine for short texts, summaries and simple questions. It also makes things up now and then, so check what matters. In return, what you ask it stays on your computer.
 
+### What the AI can and can't do
+
+**The AI has no control over your server.** It gets text and gives text back, and that's all. It can't install or change anything, can't restart an app, can't open your files and doesn't know your passwords.
+
+It's used in two places:
+
+- **The chat page:** you ask, it answers.
+- **The morning news:** a normal program collects the headlines, the AI sums them up, and that program sends the text to your Telegram. If you want to hear the news in another language than you read it in, the AI translates it too. The AI can't send messages by itself.
+
+The wizard isn't an AI. It's an ordinary program that does what you ticked.
+
 ### Morning news
 
 **What's the point?** Instead of opening five news sites and scrolling, you get one short message in the morning with the topics you care about. No ads, and nobody else decides what you see first.
@@ -222,7 +233,36 @@ With only 4 GB of memory and no graphics card there may be no room for any model
 4. The AI on your own computer puts headlines about the same story together and sums them up, in the language you chose.
 5. You get it on Telegram if you've set that up. It's also on the dashboard, and **Make one now** shows how it looks without waiting for tomorrow.
 
-**You can shape it:** there are 47 stations to choose from, or paste the address of any news site and it looks for the feed. You can also give a topic words it must have, or words you never want to see.
+**Choose what it reads**
+
+There are 47 stations to choose from, and you can add other news sites yourself:
+
+1. On the dashboard, go to **Morning news** and press **Change** next to a topic. For a new one, press **+ Add a topic** and then **Make my own**.
+2. Under **Stations**, switch on the ones you want.
+3. Is yours not there? Type its address under **Another news site**, like `www.example.com`, and press **Find its headlines**. When it works, you see the name of the site and its newest headline. Some sites don't offer a list, and then it says so.
+4. If you only want some of the news, fill in words. **Only headlines with one of these words** keeps just those, and **Never with these words** leaves them out.
+5. Press **Save**, and then **Make one now** to see how it looks.
+
+One topic can have up to 12 stations, and you can have 8 topics.
+
+**Listen to it instead**
+
+You can also get the news as a voice message, so you can hear it while you make coffee. It's off until you switch it on, and nothing is downloaded before that.
+
+1. On the dashboard, go to **Morning news**, press **Change**, and switch on **Also as a voice message**. You can also tick it in the wizard, when you choose the morning news.
+2. It tells you how much it downloads and asks first. English is about 500 MB.
+3. Choose the **Spoken language**. It starts on English. You can also choose Dutch, Finnish, French, German, Italian, Norwegian, Polish, Portuguese (from Brazil), Spanish or Swedish. Those are about 60 MB each, plus about 140 MB the first time.
+4. For English you can choose between four voices, two women and two men.
+5. Press **Let me hear it** to try the voice.
+
+From then on you get the text first, and the voice message after it. Without Telegram, press **Listen** on the dashboard.
+
+- **The voice is made on your own computer,** by a separate program in a closed box. It has no internet and can't change anything: text goes in, sound comes out.
+- **If the voice fails, you still get the text,** and the dashboard tells you why.
+- **It's best to read and listen in the same language.** If you don't, the AI has to translate, and a small AI makes real mistakes in that. In a test, "eastern" became "western" and six dead became eight. So believe the text, not the voice.
+- **If the AI can't manage your language,** that topic isn't read out, and the dashboard says so.
+- **There's no Danish voice.** The only one I found was built on recordings that are for research only.
+- **Don't want it anymore?** **Remove the voice** deletes the voices and the program that speaks. Two small things stay: the last recording, and the plain Python box from Docker's site (about 190 MB) that other apps may use too.
 
 **Good to know**
 
@@ -230,8 +270,8 @@ With only 4 GB of memory and no graphics card there may be no room for any model
 - **It can be wrong.** A small AI mixes things up sometimes. That's why the links are there.
 - **If the AI makes nothing useful of a topic,** you get the plain headlines instead.
 - **A station that doesn't answer** is skipped that day.
-- **What leaves your computer:** the stations see that somebody reads their list, like with any news app. With Telegram, the finished message goes through Telegram. The summing up happens at home.
-- **It needs the local AI**, so that one is installed with it. So far it has only been tried with a very small model.
+- **What leaves your computer:** the stations see that somebody reads their list, like with any news app. With Telegram, the finished message goes through Telegram, and so does the voice message. The summing up and the reading out loud happen at home.
+- **It needs the local AI**, so that one is installed with it. So far it has only been tried with small models, up to Medium.
 
 ## How it works
 
@@ -256,6 +296,13 @@ Each app gets its own folder in `~/homelab/stacks`, with ordinary files you can 
 
 It needs your password, because installing programs needs that. It installs Docker and a few small tools, adds the drives you chose so they're there after a restart, and sets up the things you ticked on the Access page. It doesn't format drives, and it doesn't delete your files.
 
+**What rights the wizard gets, plainly:**
+
+- **The wizard can change anything on this computer while it runs.** It checks your hardware, installs programs, connects drives, and writes folders and settings. It can't do that without these rights. That's why it should be a computer for this, and not the only place where your photos are.
+- **When you open the wizard from the dashboard later,** it gets those rights again without asking for your password. They end when the page closes, which it does by itself after 20 quiet minutes. If something goes wrong they run out by themselves after about two hours, or at the next start on older systems.
+- **Your user can run Docker without a password.** Whoever gets into your user account can then do almost anything on this computer. That's how Docker works on most home servers, but you should know it.
+- **The AI gets none of these rights.** See [What the AI can and can't do](#what-the-ai-can-and-cant-do).
+
 ## Who owns what
 
 **The wizard is free to use.** Take it, change it, share it, even sell it. MIT licence, see [LICENSE](LICENSE).
@@ -275,10 +322,12 @@ It needs your password, because installing programs needs that. It installs Dock
 | Frigate | MIT | On a graphics card it uses the YOLOv9 model, which is GPL 3.0 |
 | Portainer Community Edition | zlib | Open source. There is also a paid edition, which this isn't |
 | ClamAV | GPL 2.0 | Open source |
+| Piper and Kokoro, for the voice message | GPL 3.0 and Apache 2.0 | Open source. Only downloaded if you switch the voice on |
+| The voices | Kokoro's Apache 2.0, French CC BY 4.0, the others CC0 | The dashboard names the makers |
 | **Open WebUI** | Its own licence | **Not** open source in the strict sense: the name and logo have to stay, with a few exceptions |
 | **GameVault** (the server) | CC BY-NC-SA 4.0 | **Not** open source in the strict sense: no commercial use |
 
-I looked these up on 29 December 2026. Licences can change, so the program's own page is always right.
+I looked these up on 29 and 30 December 2026. Licences can change, so the program's own page is always right.
 
 ## What isn't tested yet
 
@@ -286,6 +335,7 @@ This is an early version, so here is the honest list.
 
 - **It has only run on virtual computers**, not yet on a real one.
 - **Never tried:** real cameras, a drive that really dies, and the restart when a real computer freezes.
+- **The voice message** has been tried with a pretend Telegram and checked by a speech recognition program. Not yet with the real Telegram, on an iPhone, or on a computer with an ARM processor.
 - **Some parts are built, but still wait for a real test.** They're in the list under [What's coming](#whats-coming).
 - **It's made for a home.** Don't use it for a company.
 
@@ -300,7 +350,7 @@ This project isn't abandoned. I'm still working on it, and this is what's next.
 - **Graphics cards**, for faster video, photo search, cameras and local AI. The wizard already offers it, but it has never run with a real card.
 - **The newer Telegram buttons:** the wishlist, restarting an app and the morning news. They've been tested with a pretend Telegram, not yet with the real one.
 - **Updating Docker, Tailscale and the graphics driver from the dashboard.**
-- **Morning news with a bigger AI model.** So far only a very small one has been tried.
+- **Morning news with a bigger AI model.** So far only small ones have been tried, up to Medium.
 - **The update button for the wizard itself.** It isn't switched on yet, because it still needs the key that proves an update really comes from here. Your apps do get their updates. If a new version of the wizard comes out before that, this page will say how to install it.
 
 **Next**
