@@ -49,8 +49,8 @@ There are 21 parts to choose from. Take three or take them all. Everything toget
 | Frigate | Security cameras that can tell a person from a cat | [Frigate](https://docs.frigate.video/frigate/installation) |
 | **Tools** | | |
 | Web search | A search engine that doesn't follow you | [SearXNG](https://docs.searxng.org/admin/installation-docker.html) |
-| Local AI | An AI chat that stays at home. Not as clever as the big ones | [Ollama](https://ollama.com) and [Open WebUI](https://docs.openwebui.com/getting-started/quick-start/) |
-| Morning news | The headlines you choose, summed up by that AI | Part of the wizard |
+| Local AI | An AI chat that stays at home. Not as clever as the big ones. [Which model fits](#which-ai-model-fits-your-computer) | [Ollama](https://ollama.com) and [Open WebUI](https://docs.openwebui.com/getting-started/quick-start/) |
+| Morning news | The headlines you choose, summed up by that AI. [How it works](#morning-news) | Part of the wizard |
 | Portainer | A technical control panel for the containers | [Portainer](https://docs.portainer.io/start/install-ce/server/docker/linux) |
 | **Looking after the server** | | |
 | Server watch and dashboard | One page with everything, and a message on your phone when something breaks | Part of the wizard |
@@ -180,6 +180,58 @@ Behind the three dots:
 6. Remove it from your server. Its files and settings stay on the drive, so you can take it back later.
 
 At the bottom of the dashboard are your Telegram bots, what happened in the last 24 hours, and **Rescue**, with a manual for when something is broken.
+
+## The local AI and the morning news
+
+Both are optional. If you don't tick them, they aren't installed, and there's nothing about them on your dashboard.
+
+### Which AI model fits your computer
+
+An AI model is one big file, and the whole file has to fit in memory. Too small and it's often wrong. Too big and it's so slow that you stop using it. That's hard to know beforehand, so the wizard works it out for you:
+
+1. It looks at your graphics card and your memory.
+2. It takes off what the computer itself and the other apps you ticked need.
+3. It recommends the biggest model that still fits next to them, and tells you why.
+
+| Your computer | What it usually recommends |
+|---|---|
+| No graphics card, 8 GB of memory or more | Medium, `qwen3:4b-instruct` |
+| Graphics card with 4 or 6 GB | Medium, `qwen3:4b-instruct` |
+| Graphics card with 8 GB | Large, `qwen3:8b` |
+| Graphics card with 12 GB | Extra large, `qwen3:14b` |
+| Graphics card with 16 GB | Big thinker, `gpt-oss:20b`, or Extra large when other apps use the card too |
+| Graphics card with 24 GB or more | Very big, `qwen3:30b-instruct` |
+
+With only 4 GB of memory and no graphics card there may be no room for any model, and then it says so. Without a graphics card it never recommends more than Medium, because a bigger one can take minutes for one answer.
+
+**It's only advice.** You can pick any other model from [ollama.com/library](https://ollama.com/library). Before you download it, you see how big it is, how much memory it needs and if it will be slow. Later you can add or remove models on the dashboard, under **AI models**.
+
+**What to expect:** a small model at home is not ChatGPT or Claude. It's fine for short texts, summaries and simple questions. It also makes things up now and then, so check what matters. In return, what you ask it stays on your computer.
+
+### Morning news
+
+**What's the point?** Instead of opening five news sites and scrolling, you get one short message in the morning with the topics you care about. No ads, and nobody else decides what you see first.
+
+**What you get:** for each topic a few short points, with the most important first. Each point links to the article it came from, so you can read the whole story at the source.
+
+**How it works**
+
+1. You choose your topics and stations on the dashboard, under **Morning news**. World, technology and science are on from the start. Business, health, sport and games are ready to switch on, and you can make your own.
+2. Half an hour before your time (7:00, unless you change it) it reads the headlines those stations publish. Many news sites offer such a list for free, for apps like this. It's called an RSS feed.
+3. It keeps the newest ones, at most 12 for each topic, and leaves out what's older than 30 hours.
+4. The AI on your own computer puts headlines about the same story together and sums them up, in the language you chose.
+5. You get it on Telegram if you've set that up. It's also on the dashboard, and **Make one now** shows how it looks without waiting for tomorrow.
+
+**You can shape it:** there are 47 stations to choose from, or paste the address of any news site and it looks for the feed. You can also give a topic words it must have, or words you never want to see.
+
+**Good to know**
+
+- **It only reads headlines and the short text under them,** not the whole article. It doesn't copy articles and doesn't get around paywalls.
+- **It can be wrong.** A small AI mixes things up sometimes. That's why the links are there.
+- **If the AI makes nothing useful of a topic,** you get the plain headlines instead.
+- **A station that doesn't answer** is skipped that day.
+- **What leaves your computer:** the stations see that somebody reads their list, like with any news app. With Telegram, the finished message goes through Telegram. The summing up happens at home.
+- **It needs the local AI**, so that one is installed with it. So far it has only been tried with a very small model.
 
 ## How it works
 
