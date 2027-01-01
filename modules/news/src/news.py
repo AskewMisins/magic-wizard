@@ -483,6 +483,11 @@ def act(action: str, target: str, data) -> tuple[bool, str] | None:
             with LOCK:
                 save({**load(), "voice": False})
             voice.remove()
+            with LOCK:
+                for f in (SOUND, SAMPLE):
+                    f.unlink(missing_ok=True)
+                (W.STATE.get("news") or {}).pop("voice", None)
+                W.save()
             return True, "Removed."
         if action == "news-voice-try":
             if not voice.ready(load()):

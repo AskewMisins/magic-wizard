@@ -126,6 +126,15 @@ def get(name: str) -> tuple[bool, str]:
     return True, f"{name} is coming in: {size} GB. You can close this page, it goes on."
 
 
+def damaged() -> bool:
+    """A power cut can leave a half download that Ollama can't go on with. That one goes, so it starts again."""
+    code, out = W.run(["docker", "exec", "ollama", "sh", "-c", fits.DAMAGED], 60)
+    gone = re.findall(r"^sha256-[0-9a-f]{64}$", out, re.M) if not code else []
+    if gone:
+        print("models: threw away a damaged half download:", *gone, flush=True)
+    return bool(gone)
+
+
 def _pull(name: str, size: float):
     layers, bad = {}, ""
     try:
@@ -152,6 +161,10 @@ def _pull(name: str, size: float):
             if GET.get("stop") or full(name) in [x["name"] for x in have(True) or []] and not bad:
                 break
             bad = bad or "it stopped halfway"
+            if damaged():
+                layers.clear()
+                GET.update(got=0, text="The last download was damaged, starting again")
+                continue
             GET["text"] = "The download stopped, trying again"
             time.sleep(min(60, 5 * 2 ** n) if "WATCH_OLLAMA" not in os.environ else .1)
         W.STATE.pop("getting", None)

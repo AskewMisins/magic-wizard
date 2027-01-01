@@ -202,7 +202,7 @@ An AI model is one big file, and the whole file has to fit in memory. Too small 
 | Graphics card with 16 GB | Big thinker, `gpt-oss:20b`, or Extra large when other apps use the card too |
 | Graphics card with 24 GB or more | Very big, `qwen3:30b-instruct` |
 
-With only 4 GB of memory and no graphics card there may be no room for any model, and then it says so. Without a graphics card it never recommends more than Medium, because a bigger one can take minutes for one answer.
+With only 4 GB of memory and no graphics card it may recommend none at all. The two smallest did start on a test computer with 4 GB, but they take almost all the memory, so your other apps can get slow. Without a graphics card it never recommends more than Medium, because a bigger one can take minutes for one answer.
 
 **It's only advice.** You can pick any other model from [ollama.com/library](https://ollama.com/library). Before you download it, you see how big it is, how much memory it needs and if it will be slow. Later you can add or remove models on the dashboard, under **AI models**.
 
@@ -262,7 +262,7 @@ From then on you get the text first, and the voice message after it. Without Tel
 - **It's best to read and listen in the same language.** If you don't, the AI has to translate, and a small AI makes real mistakes in that. In a test, "eastern" became "western" and six dead became eight. So believe the text, not the voice.
 - **If the AI can't manage your language,** that topic isn't read out, and the dashboard says so.
 - **There's no Danish voice.** The only one I found was built on recordings that are for research only.
-- **Don't want it anymore?** **Remove the voice** deletes the voices and the program that speaks. Two small things stay: the last recording, and the plain Python box from Docker's site (about 190 MB) that other apps may use too.
+- **Don't want it anymore?** **Remove the voice** deletes the voices, the last recording and the program that speaks. The plain Python box from Docker's site goes too, unless it was there before or another app uses it. Did you switch the voice on with the version of 30 December? Then that box stays (about 190 MB). You can remove it yourself with `docker image rm python:3.12-slim-bookworm`.
 
 **Good to know**
 

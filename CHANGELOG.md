@@ -1,5 +1,14 @@
 # What changed
 
+## 1 January 2027: four repairs
+
+- **A power cut while an AI model downloads** no longer blocks that model. The wizard and the dashboard now find the damaged half download, throw away only that one, and start it again. Were you stuck? With this version, press download once more.
+- **Remove the voice** now also removes the last recording, and the Python box if it came in for the voice.
+- The closing text of the setup names the language and the time that are really set.
+- With 4 GB of memory, the smallest AI models are no longer called too big. They do start, but take almost all the memory.
+
+Not tested: updating an installation you already have to this version, and Ollama that you installed yourself under another name.
+
 ## 30 December 2026: the morning news as a voice message
 
 - **New:** the morning news can also come as a voice message. It's off until you switch it on. You choose the language it speaks, and it starts on English. The voice is made on your own computer.

@@ -28,6 +28,13 @@ LIST = [
 PICK = ["qwen3:0.6b", "qwen3:1.7b", "qwen3:4b-instruct", "qwen3:8b", "qwen3:14b", "gpt-oss:20b", "qwen3:30b-instruct", "gpt-oss:120b"]      # what's ever recommended, small to big
 SLOW = "qwen3:4b-instruct"                      # without a graphics card a bigger one takes minutes for an answer
 SYSTEM, CHAT = 2.0, 1.0                         # what the computer itself and the chat page keep
+BARE = 1.0                                      # what the computer can't do without: with 4 GB and the chat page on, qwen3:1.7b still started
+# Runs inside the box of Ollama. The power went during a download: Ollama's own notes about it (…-partial-0, -1, …) can be empty or cut off, and then every new try says EOF, for ever.
+# A good note ends with }. Looks twice, because a note is empty for a blink while it's written. Throws away only that one half download, and says which.
+DAMAGED = r"""cd /root/.ollama/models/blobs 2>/dev/null || exit 0
+bad() { for f in sha256-*-partial-*; do [ -f "$f" ] && { tail -c 3 "$f" | grep -q "}" || echo "${f%-partial-*}"; }; done | sort -u; }
+a=$(bad); [ -n "$a" ] || exit 0; sleep 2
+for x in $(bad); do case "$a" in *"$x"*) rm -f "$x"-partial*; echo "$x";; esac; done"""
 NAME = re.compile(r"(?!.*\.\.)[A-Za-z0-9][\w.-]*(/[\w.-]+){0,3}(:[\w.-]+)?")
 HUBS = {"hf.co": "hf.co", "huggingface.co": "hf.co", "registry.ollama.ai": "registry.ollama.ai", "ollama.com": "registry.ollama.ai"}
 
@@ -43,12 +50,12 @@ def limit(ram_mb: float) -> int:
 
 
 def room(ram_mb: float, apps_mb: float, card_mb: float, card_apps_mb: float, unknown: bool = False) -> dict:
-    """card, ram: what's left next to the other apps. card_all, ram_all: when nothing else used it."""
+    """card, ram: what's left next to the other apps. card_all, ram_all: when everything else makes room."""
     gb = lambda mb: mb * 1.048576 / 1000                               # noqa: E731
     most = limit(ram_mb) * 1.0737
     left = gb(ram_mb) - SYSTEM - CHAT
     return {"card": round(max(0, gb(card_mb) - gb(card_apps_mb)), 1), "card_all": round(gb(card_mb), 1), "ram": round(max(0, min(most, left - gb(apps_mb))), 1),
-            "ram_all": round(max(0, min(most, left)), 1), "unknown": unknown}
+            "ram_all": round(max(0, min(most, gb(ram_mb) - BARE)), 1), "unknown": unknown}
 
 
 def judge(size: float, r: dict) -> tuple[str, str]:
@@ -65,7 +72,7 @@ def judge(size: float, r: dict) -> tuple[str, str]:
             ("good", "Fits in the memory. Without a graphics card, answers take a while.") if size <= 2.6 else ("slow", "Fits in the memory, but without a graphics card it's slow: minutes for one answer.")
     if n <= r["card_all"] + r["ram_all"]:
         return "heavy", "Takes almost all the memory of this computer. Your other apps can get slow or stop. Not recommended."
-    return "no", f"Too big for this computer: it needs about {n:.0f} GB of memory, and there's {r['card_all'] + r['ram_all']:.0f} GB for it. You can download it, but it won't start."
+    return "no", f"Too big for this computer: it needs about {n:.0f} GB of memory, and there's {r['card_all'] + r['ram_all']:.0f} GB for it. You can download it, but it probably won't start."
 
 
 def recommend(r: dict) -> str:

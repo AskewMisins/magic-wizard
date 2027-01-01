@@ -2,6 +2,7 @@
 news stations; nothing is downloaded."""
 import http.client
 import importlib
+import importlib.util
 import json
 import os
 import re
@@ -27,6 +28,7 @@ class Ollama(BaseHTTPRequestHandler):
     """Says what the real one says, with made-up models."""
     have: dict = {}
     fail = 0
+    stuck = False                                  # a power cut left a damaged half download
     asked: list = []
 
     def log_message(self, *a):
@@ -46,6 +48,8 @@ class Ollama(BaseHTTPRequestHandler):
         b = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         type(self).asked.append((self.path, b))
         if self.path == "/api/pull":
+            if type(self).stuck:
+                return self.out(b'{"status":"pulling manifest"}\n{"error":"EOF"}\n')
             if type(self).fail:
                 type(self).fail -= 1
                 return self.out(b'{"status":"pulling manifest"}\n{"status":"pulling aa","digest":"aa","total":100,"completed":40}\n')      # and then it's gone
@@ -65,7 +69,7 @@ class Control(unittest.TestCase):
         except ImportError:
             self.skipTest("needs python3-psutil")
         self.had, self.path = {n: sys.modules.pop(n, None) for n in PARTS}, list(sys.path)
-        Ollama.have, Ollama.fail, Ollama.asked = {"qwen3:4b-instruct": (2.5, [])}, 0, []
+        Ollama.have, Ollama.fail, Ollama.stuck, Ollama.asked = {"qwen3:4b-instruct": (2.5, [])}, 0, False, []
         self.srv = ThreadingHTTPServer(("127.0.0.1", 0), Ollama)
         self.srv.daemon_threads = True
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
@@ -118,6 +122,9 @@ class Control(unittest.TestCase):
         r = f.room(15900, 7000, 8192, 3200)
         self.assertEqual([x["fit"] for x in f.table(r)][-3:], ["no"] * 3)                       # shown, with what's wrong, never recommended
         self.assertEqual({x["fit"] for x in f.table(f.room(2_000_000, 0, 1_000_000, 0))}, {"good"})
+        r = f.room(3915, 1500, 0, 0)                                                            # a computer with 4 GB: Small does start there, tried on one
+        self.assertEqual([x["fit"] for x in f.table(r)][:4], ["heavy", "heavy", "no", "no"])
+        self.assertEqual(f.recommend(r), "")
         self.assertEqual(f.recommend(f.room(16000, 0, 0, 0, unknown=True)), "qwen3:4b-instruct")
         self.assertTrue(all(f.need(x[3]) > x[3] for x in f.LIST) and set(f.PICK) <= {x[0] for x in f.LIST})
         for bad in ("../x", "a b", "192.168.1.50/x/y", "http://192.168.1.50/x", "x;rm", ""):          # never asks anybody about these
@@ -149,6 +156,36 @@ class Control(unittest.TestCase):
         self.w.models._have["at"] = 0
         self.assertFalse(self.w.models.public()["up"])
         self.assertIn("isn't running", self.act("model-get", "qwen3:8b")[1])
+
+    def test_damaged_download(self):
+        """The power went during a download: that half one goes, and nothing else."""
+        f, d = self.w.models.fits, self.d / "blobs"
+        d.mkdir()
+        sha = lambda c: "sha256-" + c * 64                                                                # noqa: E731
+        good, empty, cut, zeros = (sha(c) for c in "abcd")
+        note = '{"N":0,"Offset":0,"Size":100,"Completed":40}\n'
+        for x, notes in ((good, [note, note]), (empty, [note, ""]), (cut, [note[:20], note]), (zeros, [note, "\0" * 40])):
+            (d / f"{x}-partial").write_text("half")
+            for n, text in enumerate(notes):
+                (d / f"{x}-partial-{n}").write_text(text)
+        (d / sha("e")).write_text("a whole one")
+        box = lambda: subprocess.run(["sh", "-c", f.DAMAGED.replace("/root/.ollama/models/blobs", str(d))], capture_output=True, text=True).stdout.split()      # noqa: E731
+        self.assertEqual(box(), [empty, cut, zeros])
+        self.assertEqual(sorted(x.name for x in d.iterdir()), sorted([sha("e"), f"{good}-partial", f"{good}-partial-0", f"{good}-partial-1"]))
+        self.assertEqual(box(), [])
+        # the dashboard does it by itself, and only after a try that failed
+        Ollama.stuck, run = True, self.w.run
+        def heal(cmd, *a, **k):
+            if cmd[:3] == ["docker", "exec", "ollama"]:
+                Ollama.stuck = False
+                return 0, empty + "\n"
+            return run(cmd, *a, **k)
+        self.w.run = heal
+        self.w.models.free = lambda: 900.0
+        self.assertTrue(self.act("model-get", "qwen3:8b")[0])
+        self.until(lambda: "ready to use" in " ".join(self.told))
+        self.assertEqual(sum(x[0] == "/api/pull" for x in Ollama.asked), 2)
+        self.assertNotIn("didn't download", " ".join(self.told))
 
     # ── the news ──
     def feed(self, *titles, old=0):
@@ -302,8 +339,60 @@ class Control(unittest.TestCase):
             self.assertEqual(len(boxes), before)
         with mock.patch.object(v.shutil, "disk_usage", return_value=mock.Mock(free=1e9)):
             self.assertIn("too little room", self.act("news-voice", "", {"on": True})[1])
-        self.assertTrue(self.act("news-voice-remove", "", None)[0])
-        self.assertFalse(v.DIR.exists() or n.load()["voice"])
+        # removing: also the last message, and the image when it came in for this
+        for ours in (True, False):
+            v.DIR.mkdir(exist_ok=True)
+            (v.DIR / "image").write_text(v.IMAGE) if ours else (v.DIR / "image").unlink(missing_ok=True)
+            n.REPORTS.mkdir(exist_ok=True)
+            n.SOUND.write_bytes(b"OggS"), n.SAMPLE.write_bytes(b"OggS")
+            self.w.STATE["news"] = {"at": 1, "voice": {"secs": 5, "bad": ""}}
+            self.ran.clear()
+            self.assertTrue(self.act("news-voice-remove", "", None)[0])
+            self.assertFalse(v.DIR.exists() or n.load()["voice"] or n.SOUND.exists() or n.SAMPLE.exists() or "voice" in self.w.STATE["news"])
+            self.assertEqual(["docker", "image", "rm", v.IMAGE] in self.ran, ours)
+
+    def test_voice_image(self):
+        """Who brought the image in: it's only ours when it wasn't here before."""
+        v = self.w.news.voice
+        v.DIR.mkdir(parents=True)
+        for here, ours in (([1, 0], True), ([0, 0], False), ([1, 1], False)):
+            (v.DIR / "image").unlink(missing_ok=True)
+            look = iter(here)
+            self.w.run = lambda cmd, *a, **k: (next(look) if "inspect" in cmd else 0, "")
+            with mock.patch.object(v.subprocess, "run", return_value=mock.Mock(returncode=0, stdout=b"", stderr=b"")):
+                v.docker("x")
+            self.assertEqual((v.DIR / "image").is_file(), ours)
+
+    def test_news_setup_again(self):
+        """The closing text says what's really set, also after another choice on the dashboard; switching off takes the voice along."""
+        sys.path.insert(0, str(ROOT))
+        from engine import common as C
+        spec = importlib.util.spec_from_file_location("news_hooks", ROOT / "modules/news/hooks.py")
+        h = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(h)
+        work, ran = self.d / "work", []
+        (work / "watch").mkdir(parents=True)
+        h.root_script, h.docker = lambda *a: None, lambda *a, **k: (ran.append(a), (0, ""))[1]
+        app = mock.Mock(stack=ROOT / "modules/news", env={"NEWS_AT": "07:00", "NEWS_LANG": "English", "NEWS_VOICE": "true"})
+        said = lambda: (app.note.reset_mock(), h.after(app), " ".join(c.args[0] for c in app.note.call_args_list))[-1]       # noqa: E731
+        with mock.patch.object(C, "WORK", work):
+            self.assertIn("voice message too, in English", said())
+            f = work / "watch/news.json"
+            f.write_text(json.dumps({**json.loads(f.read_text()), "speak": "Norwegian", "at": "08:15"}))
+            text = said()
+            self.assertIn("in Norwegian", text)
+            self.assertIn("at 08:15", text)
+            self.assertNotIn("in English", text)
+            f.write_text(json.dumps({**json.loads(f.read_text()), "voice": False}))
+            self.assertNotIn("voice message", said())
+            (work / "watch/voice").mkdir()
+            (work / "watch/voice/image").write_text("some:image")
+            (work / "watch/news").mkdir()
+            (work / "watch/news/voice.ogg").write_bytes(b"OggS")
+            h.off(None)
+            self.assertEqual(ran[-1], ("image", "rm", "some:image"))
+            self.assertEqual(list((work / "watch/news").iterdir()), [])
+            self.assertFalse((work / "watch/voice").exists())
 
     def test_voice_message(self):
         """The text goes first; the voice is one language, in a box without internet; when it fails the text has arrived."""

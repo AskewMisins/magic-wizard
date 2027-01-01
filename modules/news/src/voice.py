@@ -119,6 +119,7 @@ class Stopped(Exception):
 def docker(*args: str, data: bytes | None = None, wait: float = 900, name: str = "homelab-voice") -> tuple[int, bytes, str]:
     """One job in a closed box, which is gone again afterwards."""
     W.run(["docker", "rm", "-f", name], 60)
+    new = W.run(["docker", "image", "inspect", IMAGE], 60)[0] != 0
     try:
         p = subprocess.run(["docker", "run", "--rm", "--name", name, "--user", f"{os.getuid()}:{os.getgid()}", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--pids-limit", "256", "--cpu-shares", "128",
                             "--cpus", str(max(1, (os.cpu_count() or 2) // 2)), "-e", "HOME=/tmp", *args], input=data, capture_output=True, timeout=wait, env=W.ENV)
@@ -127,6 +128,8 @@ def docker(*args: str, data: bytes | None = None, wait: float = 900, name: str =
         return 1, b"", str(e)
     finally:
         W.run(["docker", "rm", "-f", name], 60)
+        if new and DIR.is_dir() and W.run(["docker", "image", "inspect", IMAGE], 60)[0] == 0:
+            (DIR / "image").write_text(IMAGE)      # it came in for the voice, so it goes with the voice; one that was here before stays
 
 
 def _fetch(f: tuple):
@@ -218,8 +221,11 @@ def tick(d: dict):
 def remove():
     STOP.set()
     W.run(["docker", "rm", "-f", "homelab-voice", "homelab-voice-get"], 60)
-    with LOCK:                                     # until the download has really stopped
+    with LOCK, TALKING:                            # until the download or the talking has really stopped
+        ours = (DIR / "image").is_file()
         shutil.rmtree(DIR, ignore_errors=True)
+        if ours:
+            W.run(["docker", "image", "rm", IMAGE], 120)      # not forced: when something else uses it, it stays
         W.STATE.pop("voice_bad", None)
         W.save()
 
